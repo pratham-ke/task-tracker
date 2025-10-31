@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom responsive utilities */
+@layer components {
+    .card {
+        @apply bg-white rounded-xl shadow-sm border border-gray-200;
+    }
+    
+    .btn-primary {
+        @apply bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-4 py-2 rounded-lg font-medium transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5;
+    }
+    
+    .nav-item {
+        @apply transition-all duration-300 rounded-lg my-0.5;
+    }
+    
+    .nav-item:hover {
+        @apply bg-white bg-opacity-10 transform translate-x-1;
+    }
+    
+    .nav-item.active {
+        @apply bg-white bg-opacity-20 shadow-lg;
+    }
+}
+
+@layer utilities {
+    .sidebar-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+}
