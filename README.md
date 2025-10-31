@@ -1,26 +1,46 @@
 # Task Tracker CMS - Production Ready WAMP Application
 
+[![Laravel](https://img.shields.io/badge/Laravel-11.x-red.svg)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.3+-blue.svg)](https://php.net)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0+-orange.svg)](https://mysql.com)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 A comprehensive Role-Based Task Management System built with Laravel 11, featuring project management, task tracking, time logging, and team collaboration tools. Optimized for WAMP (Windows Apache MySQL PHP) environments.
+
+## 📋 Table of Contents
+- [Quick Start](#-quick-start-commands)
+- [WAMP Features](#-wamp-specific-features)
+- [System Architecture](#-system-architecture)
+- [Core Features](#-core-features)
+- [Installation](#-installation)
+- [Usage](#-usage)
+- [Testing](#-testing-suite)
+- [Contributing](#-contributing)
+- [License](#-license)
 
 ## 🚀 Quick Start Commands
 
 ```bash
-# 1. Install dependencies
+# 1. Clone the repository
+git clone https://github.com/pratham-ke/task-tracker.git
+cd task-tracker
+
+# 2. Install dependencies
 composer install
 npm install
 
-# 2. Setup environment
+# 3. Setup environment
 copy .env.example .env
 php artisan key:generate
 
-# 3. Setup database (ensure WAMP MySQL is running)
+# 4. Setup database (ensure WAMP MySQL is running)
 # Create database 'task_tracker' in phpMyAdmin first
 php artisan migrate:fresh --seed
 
-# 4. Build assets
+# 5. Build assets
 npm run build
 
-# 5. Start server
+# 6. Start server
 php artisan serve
 ```
 
@@ -312,10 +332,74 @@ npm run build
 - **API Documentation** - Endpoint reference
 - **Database Schema** - Complete table structure
 
+## 💻 Installation
+
+### Prerequisites
+- PHP 8.3 or higher
+- Composer
+- Node.js 18.x or higher
+- MySQL 8.0 or higher
+- WAMP Server (for Windows development)
+
+### Step-by-Step Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/pratham-ke/task-tracker.git
+   cd task-tracker
+   ```
+
+2. **Install PHP dependencies**
+   ```bash
+   composer install
+   ```
+
+3. **Install Node.js dependencies**
+   ```bash
+   npm install
+   ```
+
+4. **Environment setup**
+   ```bash
+   copy .env.example .env
+   php artisan key:generate
+   ```
+
+5. **Database setup**
+   - Start WAMP Server
+   - Open phpMyAdmin (`http://localhost/phpmyadmin`)
+   - Create database: `task_tracker`
+   - Run migrations:
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
+
+6. **Build assets**
+   ```bash
+   npm run build
+   ```
+
+7. **Start the application**
+   ```bash
+   php artisan serve
+   ```
+
+## 🎮 Usage
+
+### Default User Accounts
+After seeding, you can login with these accounts:
+
+| Role | Email | Password | Access Level |
+|------|-------|----------|--------------|
+| Admin | admin@local.test | Admin@1234 | Full system access |
+| Project Manager | pm@local.test | Manager@1234 | Project & team management |
+| Developer | dev@local.test | Dev@1234 | Task execution & time tracking |
+| QA | qa@local.test | QA@1234 | Quality assurance & testing |
+
 ### Getting Help
 1. Check `storage/logs/laravel.log` for errors
 2. Run `php artisan env:check` for environment validation
-3. Review troubleshooting guide
+3. Review troubleshooting guide in `DOCUMENTATION/TROUBLESHOOT.md`
 4. Check WAMP service status
 
 ## 🔄 Version Information
@@ -334,8 +418,40 @@ npm run build
 - ✅ Created environment checker tool
 - ✅ Optimized for Windows development
 
+## 🤝 Contributing
+
+We welcome contributions! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- Laravel Framework for the robust foundation
+- TailwindCSS for the utility-first CSS framework
+- Livewire for seamless real-time interactions
+- Spatie for the excellent Laravel Permission package
+- All contributors who help improve this project
+
+## 📞 Support
+
+If you encounter any issues or have questions:
+
+1. Check the [Issues](https://github.com/pratham-ke/task-tracker/issues) page
+2. Review the troubleshooting documentation
+3. Create a new issue with detailed information
+
 ---
 
 **🎯 Ready for Production | 🔧 WAMP Optimized | 🧪 Fully Tested | 📱 Mobile Responsive**
 
 **Built with ❤️ using Laravel 11, TailwindCSS, Livewire, and modern web technologies.**
+
+⭐ **Star this repository if you find it helpful!**
