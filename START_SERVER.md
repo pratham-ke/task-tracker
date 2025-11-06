@@ -14,7 +14,7 @@ php artisan serve
 npm run dev
 ```
 
-**Access your app**: http://localhost:8000
+**Access your app**: http://127.0.0.1:8000
 
 ## First Time Setup
 
@@ -67,7 +67,7 @@ npm run dev
 
 | Role | Email | Password |
 |------|-------|----------|
-| **Admin** | admin@local.test | Admin@1234 |
+| **Admin** | admin@example.com | 12345678 |
 | **Project Manager** | pm@local.test | Manager@1234 |
 | **Developer** | dev@local.test | Dev@1234 |
 | **QA** | qa@local.test | QA@1234 |
@@ -126,7 +126,7 @@ php artisan env:check
 
 ## URLs
 
-- **Application**: http://localhost:8000
+- **Application**: http://127.0.0.1:8000
 - **phpMyAdmin**: http://localhost/phpmyadmin
 - **WAMP Dashboard**: http://localhost
 
