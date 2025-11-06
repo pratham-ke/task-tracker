@@ -1,4 +1,4 @@
-# Task Tracker CMS — Laravel 12 (WAMP Optimized)
+# Task Tracker CMS — Laravel 12 
 
 A complete Role-Based Task Management System with Projects, Tasks, Time Tracking, Calendar, Reports, and Team Management — fully optimized for Windows + WAMP development.
 
