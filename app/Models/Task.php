@@ -16,6 +16,7 @@ class Task extends Model
         'status',
         'estimated_time',
         'actual_time',
+        'progress_percentage',
         'due_date',
         'project_id',
         'assigned_to',
@@ -76,6 +77,14 @@ class Task extends Model
     public function timeLogs()
     {
         return $this->hasMany(TimeLog::class);
+    }
+
+    /**
+     * Get the activities for the task.
+     */
+    public function activities()
+    {
+        return $this->hasMany(TaskActivity::class)->latest();
     }
 
     /**

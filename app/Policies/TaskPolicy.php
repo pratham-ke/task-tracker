@@ -63,13 +63,8 @@ class TaskPolicy
             return true;
         }
 
-        // Project Manager can update tasks in projects they have access to
-        if ($user->hasRole('project_manager')) {
-            return $task->project->users->contains($user);
-        }
-
-        // Users can update tasks assigned to them or tasks they created
-        return $task->assigned_to === $user->id || $task->created_by === $user->id;
+        // All users in the project can update tasks (as per requirement)
+        return $task->project->users->contains($user);
     }
 
     /**

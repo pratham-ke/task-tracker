@@ -106,7 +106,7 @@
                                 <td class="px-6 py-4">
                                     <div>
                                         <div class="text-sm font-medium text-gray-900">
-                                            <a href="{{ route('tasks.show', $task) }}" class="hover:text-blue-600">
+                                            <a href="{{ route('tasks.show', $task) }}" class="hover:text-blue-600 hover:underline cursor-pointer">
                                                 {{ $task->title }}
                                             </a>
                                         </div>
@@ -156,10 +156,6 @@
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                     <div class="flex items-center space-x-2">
-                                        <a href="{{ route('tasks.show', $task) }}" 
-                                           class="text-blue-600 hover:text-blue-700" title="View">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
                                         @can('update', $task)
                                             <a href="{{ route('tasks.edit', $task) }}" 
                                                class="text-gray-600 hover:text-gray-700" title="Edit">

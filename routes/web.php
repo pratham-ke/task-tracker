@@ -4,6 +4,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskTimecardController;
+use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\TimeLogController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\CalendarController;
@@ -26,6 +28,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/kanban', [TaskController::class, 'kanban'])->name('tasks.kanban');
     Route::post('/tasks/{task}/comments', [TaskController::class, 'addComment'])->name('tasks.comments.store');
     Route::patch('/tasks/{task}/status', [TaskController::class, 'updateStatus'])->name('tasks.update-status');
+    Route::patch('/tasks/{task}/progress', [TaskController::class, 'updateProgress'])->name('tasks.update-progress');
+    
+    // Task Timecards
+    Route::post('/tasks/{task}/timecards', [TaskTimecardController::class, 'store'])->name('tasks.timecards.store');
+    Route::put('/tasks/{task}/timecards/{timeLog}', [TaskTimecardController::class, 'update'])->name('tasks.timecards.update');
+    Route::delete('/tasks/{task}/timecards/{timeLog}', [TaskTimecardController::class, 'destroy'])->name('tasks.timecards.destroy');
+    
+    // Task Attachments
+    Route::post('/tasks/{task}/attachments', [TaskAttachmentController::class, 'store'])->name('tasks.attachments.store');
+    Route::get('/attachments/{attachment}/download', [TaskAttachmentController::class, 'download'])->name('attachments.download');
+    Route::delete('/tasks/{task}/attachments/{attachment}', [TaskAttachmentController::class, 'destroy'])->name('tasks.attachments.destroy');
 
     // Time Tracking
     Route::get('/time-tracker', [TimeLogController::class, 'index'])->name('time-logs.index');

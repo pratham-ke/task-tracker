@@ -6,6 +6,7 @@ use App\Models\Task;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\TaskComment;
+use App\Traits\LogsTaskActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
 
 class TaskController extends Controller
 {
+    use LogsTaskActivity;
+
     public function __construct()
     {
         $this->middleware('auth');
@@ -115,6 +118,13 @@ class TaskController extends Controller
             'created_by' => Auth::id(),
         ]);
 
+        // Log activity
+        $this->logTaskActivity(
+            $task->id,
+            'created',
+            Auth::user()->name . ' created this task'
+        );
+
         return redirect()->route('tasks.show', $task)
             ->with('success', 'Task created successfully.');
     }
@@ -126,16 +136,21 @@ class TaskController extends Controller
     {
         Gate::authorize('view', $task);
 
+        // Load all relationships needed for the task view
         $task->load([
-            'project', 
+            'project.users', 
             'assignee', 
             'creator', 
             'comments.user', 
             'attachments.uploader',
-            'timeLogs.user'
+            'timeLogs.user',
+            'activities.user'
         ]);
 
-        return view('tasks.show', compact('task'));
+        // Get project users for @ mentions
+        $projectUsers = $task->project->users;
+
+        return view('tasks.show', compact('task', 'projectUsers'));
     }
 
     /**
@@ -172,7 +187,38 @@ class TaskController extends Controller
             'assigned_to' => 'nullable|exists:users,id',
         ]);
 
+        // Track changes for activity log
+        $changes = [];
+        $descriptions = [];
+
+        foreach ($validated as $key => $value) {
+            if ($task->$key != $value) {
+                $changes[$key] = ['old' => $task->$key, 'new' => $value];
+                
+                // Create human-readable descriptions
+                if ($key === 'status') {
+                    $descriptions[] = 'changed status from ' . ucfirst(str_replace('_', ' ', $task->$key)) . ' to ' . ucfirst(str_replace('_', ' ', $value));
+                } elseif ($key === 'assigned_to') {
+                    $oldUser = $task->$key ? User::find($task->$key)->name : 'Unassigned';
+                    $newUser = $value ? User::find($value)->name : 'Unassigned';
+                    $descriptions[] = 'changed assignee from ' . $oldUser . ' to ' . $newUser;
+                } elseif ($key === 'priority') {
+                    $descriptions[] = 'changed priority from ' . ucfirst($task->$key) . ' to ' . ucfirst($value);
+                }
+            }
+        }
+
         $task->update($validated);
+
+        // Log activity if there were changes
+        if (!empty($changes)) {
+            $this->logTaskActivity(
+                $task->id,
+                'updated',
+                Auth::user()->name . ' ' . implode(', ', $descriptions),
+                $changes
+            );
+        }
 
         return redirect()->route('tasks.show', $task)
             ->with('success', 'Task updated successfully.');
@@ -202,11 +248,18 @@ class TaskController extends Controller
             'comment' => 'required|string',
         ]);
 
-        TaskComment::create([
+        $comment = TaskComment::create([
             'task_id' => $task->id,
             'user_id' => Auth::id(),
             'comment' => $validated['comment'],
         ]);
+
+        // Log activity
+        $this->logTaskActivity(
+            $task->id,
+            'commented',
+            Auth::user()->name . ' added a comment'
+        );
 
         return back()->with('success', 'Comment added successfully.');
     }
@@ -222,13 +275,51 @@ class TaskController extends Controller
             'status' => 'required|in:backlog,in_progress,review,done',
         ]);
 
+        $oldStatus = $task->status;
         $task->update(['status' => $validated['status']]);
+
+        // Log activity
+        $this->logTaskActivity(
+            $task->id,
+            'status_changed',
+            Auth::user()->name . ' changed status from ' . ucfirst(str_replace('_', ' ', $oldStatus)) . ' to ' . ucfirst(str_replace('_', ' ', $validated['status'])),
+            ['status' => ['old' => $oldStatus, 'new' => $validated['status']]]
+        );
 
         return response()->json([
             'success' => true,
             'message' => 'Task status updated successfully.',
             'status' => $task->status,
             'status_color' => $task->status_color,
+        ]);
+    }
+
+    /**
+     * Update task progress percentage via AJAX.
+     */
+    public function updateProgress(Request $request, Task $task)
+    {
+        Gate::authorize('update', $task);
+
+        $validated = $request->validate([
+            'progress_percentage' => 'required|integer|min:0|max:100',
+        ]);
+
+        $oldProgress = $task->progress_percentage;
+        $task->update(['progress_percentage' => $validated['progress_percentage']]);
+
+        // Log activity
+        $this->logTaskActivity(
+            $task->id,
+            'progress_updated',
+            Auth::user()->name . ' updated progress from ' . $oldProgress . '% to ' . $validated['progress_percentage'] . '%',
+            ['progress_percentage' => ['old' => $oldProgress, 'new' => $validated['progress_percentage']]]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Task progress updated successfully.',
+            'progress_percentage' => $task->progress_percentage,
         ]);
     }
 

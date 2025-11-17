@@ -20,7 +20,7 @@
         --sidebar-width: 16rem;
         --header-height: 4rem;
     }
-    
+        
     * {
         box-sizing: border-box;
     }
@@ -246,12 +246,14 @@
     <div class="app-layout">
         <!-- Sidebar -->
         <aside class="app-sidebar sidebar-gradient shadow-2xl" id="sidebar">
-            <div class="flex items-center justify-center h-16 bg-black bg-opacity-20 border-b border-white border-opacity-10">
-                <h1 class="text-xl font-bold text-white flex items-center">
-                    <i class="fas fa-briefcase mr-2"></i>
-                    WorkSphere
-                </h1>
-            </div>
+    <div class="flex items-center justify-center h-20 bg-black bg-opacity-20 border-b border-white border-opacity-10">
+        <!-- Logo Only -->
+        <!-- <img src="/your-logo.png" alt="Logo" class="w-10 h-10"> -->
+        <!-- Large Icon as Temporary Logo -->
+        <i class="fas fa-briefcase text-white text-4xl"></i>
+    </div>
+
+
             
             <nav class="flex-1 px-4 py-6 overflow-y-auto">
                 <div class="space-y-1">
@@ -308,81 +310,105 @@
 
         <!-- Header -->
         <header class="app-header">
-            <div class="flex items-center justify-between h-full px-6">
-                <div class="flex items-center">
-                    <button class="lg:hidden text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100 mr-2" onclick="toggleSidebar()">
-                        <i class="fas fa-bars w-5 h-5"></i>
-                    </button>
-                    <div>
-                        <h2 class="text-xl font-bold text-gray-800">
-                            @yield('page-title', 'Dashboard')
-                        </h2>
-                        <p class="text-sm text-gray-500 hidden sm:block">
-                            @yield('page-description', 'Welcome to WorkSphere CMS')
-                        </p>
+    <div class="flex items-center justify-between h-full w-full">
+
+        <!-- LEFT SIDE: App Name + Page Title + Mobile Toggle -->
+        <div class="flex items-center space-x-4">
+
+            <!-- Mobile Sidebar Toggle -->
+            <button class="lg:hidden text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100"
+                    onclick="toggleSidebar()">
+                <i class="fas fa-bars w-5 h-5"></i>
+            </button>
+
+            <!-- App Name -->
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                    <span class="mr-2">WorkSphere</span>
+                </h1>
+
+                <p class="text-sm text-gray-500 leading-none">
+                    @yield('page-title', 'Dashboard')
+                </p>
+            </div>
+
+        </div>
+
+        <!-- RIGHT SIDE: Actions -->
+        <div class="flex items-center space-x-3">
+
+            <!-- Quick Actions -->
+            <div class="hidden md:flex items-center space-x-2">
+                @can('create', App\Models\Project::class)
+                    <a href="{{ route('projects.create') }}"
+                        class="btn-primary text-sm">
+                        <i class="fas fa-plus mr-1"></i> New Project
+                    </a>
+                @endcan
+
+                <a href="{{ route('tasks.create') }}"
+                    class="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-all">
+                    <i class="fas fa-plus mr-1"></i> New Task
+                </a>
+            </div>
+
+            <!-- Notifications -->
+            <button class="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all">
+                <i class="fas fa-bell w-5 h-5"></i>
+                <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">3</span>
+            </button>
+
+            <!-- User Menu -->
+            <div class="relative" x-data="{ open: false }">
+                <button @click="open = !open"
+                        class="flex items-center space-x-2 p-2 text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">
+
+                    <img src="{{ auth()->user()->avatar_url }}"
+                         class="w-8 h-8 rounded-full border-2 border-gray-200">
+
+                    <div class="hidden md:block text-left">
+                        <div class="text-sm font-medium">{{ auth()->user()->name }}</div>
+                        <div class="text-xs text-gray-500">{{ auth()->user()->roles->first()?->name ?? 'User' }}</div>
                     </div>
-                </div>
-                
-                <div class="flex items-center space-x-2 sm:space-x-4">
-                    <!-- Quick Actions -->
-                    <div class="hidden md:flex items-center space-x-2">
-                        @can('create', App\Models\Project::class)
-                            <a href="{{ route('projects.create') }}" class="btn-primary text-sm">
-                                <i class="fas fa-plus mr-1"></i>
-                                <span class="hidden lg:inline">New Project</span>
-                            </a>
-                        @endcan
-                        <a href="{{ route('tasks.create') }}" class="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-all">
-                            <i class="fas fa-plus mr-1"></i>
-                            <span class="hidden lg:inline">New Task</span>
-                        </a>
+
+                    <i class="fas fa-chevron-down w-3 h-3 hidden sm:block"></i>
+                </button>
+
+                <div x-show="open" @click.away="open = false" x-transition
+                     class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl py-2 z-50 border">
+
+                    <div class="px-4 py-2 border-b">
+                        <div class="text-sm font-medium text-gray-900">{{ auth()->user()->name }}</div>
+                        <div class="text-xs text-gray-500">{{ auth()->user()->email }}</div>
                     </div>
-                    
-                    <!-- Notifications -->
-                    <div class="relative">
-                        <button class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all">
-                            <i class="fas fa-bell w-5 h-5"></i>
-                            <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">3</span>
+
+                    <a href="{{ route('profile.edit') }}"
+                        class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-all">
+                        <i class="fas fa-user w-4 h-4 mr-3"></i> Profile Settings
+                    </a>
+
+                    <a href="{{ route('dashboard') }}"
+                        class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-all">
+                        <i class="fas fa-tachometer-alt w-4 h-4 mr-3"></i> Dashboard
+                    </a>
+
+                    <div class="border-t my-1"></div>
+
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit"
+                                class="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-all">
+                            <i class="fas fa-sign-out-alt w-4 h-4 mr-3"></i> Logout
                         </button>
-                    </div>
-                    
-                    <!-- User Menu -->
-                    <div class="relative" x-data="{ open: false }">
-                        <button @click="open = !open" class="flex items-center space-x-2 p-2 text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">
-                            <img src="{{ auth()->user()->avatar_url }}" alt="{{ auth()->user()->name }}" class="w-8 h-8 rounded-full border-2 border-gray-200">
-                            <div class="hidden md:block text-left">
-                                <div class="text-sm font-medium">{{ auth()->user()->name }}</div>
-                                <div class="text-xs text-gray-500">{{ auth()->user()->roles->first()?->name ?? 'User' }}</div>
-                            </div>
-                            <i class="fas fa-chevron-down w-3 h-3 hidden sm:block"></i>
-                        </button>
-                        
-                        <div x-show="open" @click.away="open = false" x-transition class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl py-2 z-50 border">
-                            <div class="px-4 py-2 border-b">
-                                <div class="text-sm font-medium text-gray-900">{{ auth()->user()->name }}</div>
-                                <div class="text-xs text-gray-500">{{ auth()->user()->email }}</div>
-                            </div>
-                            <a href="{{ route('profile.edit') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-all">
-                                <i class="fas fa-user w-4 h-4 mr-3"></i>
-                                Profile Settings
-                            </a>
-                            <a href="{{ route('dashboard') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-all">
-                                <i class="fas fa-tachometer-alt w-4 h-4 mr-3"></i>
-                                Dashboard
-                            </a>
-                            <div class="border-t my-1"></div>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-all">
-                                    <i class="fas fa-sign-out-alt w-4 h-4 mr-3"></i>
-                                    Logout
-                                </button>
-                            </form>
-                        </div>
-                    </div>
+                    </form>
                 </div>
             </div>
-        </header>
+
+        </div>
+
+    </div>
+</header>
+
 
         <!-- Main Content -->
         <main class="app-main">
