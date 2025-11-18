@@ -3,29 +3,29 @@
 @section('page-title', 'Create Project')
 
 @section('content')
-<div class="max-w-4xl mx-auto">
-    <div class="bg-white rounded-lg shadow-sm">
-        <div class="p-6 border-b border-gray-200">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1 class="text-xl font-semibold text-gray-900">Create New Project</h1>
-                    <p class="text-gray-600">Set up a new project and assign team members</p>
-                </div>
-                <a href="{{ route('projects.index') }}" class="text-gray-600 hover:text-gray-700">
-                    <i class="fas fa-times text-xl"></i>
-                </a>
-            </div>
-        </div>
-
-        <form action="{{ route('projects.store') }}" method="POST" class="p-6 space-y-6">
-            @csrf
-
-            <!-- Project Name -->
+<div class="max-w-5xl mx-auto">
+    <!-- Modern Header Section -->
+    <div class="mb-6">
+        <div class="flex items-center justify-between">
             <div>
-                <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
-                    Project Name <span class="text-red-500">*</span>
-                </label>
-                <input type="text" 
+                <h1 class="text-3xl font-bold text-gray-900 flex items-center">
+                    <i class="fas fa-folder-plus text-indigo-600 mr-3"></i>
+                    Create New Project
+                </h1>
+                <p class="text-gray-600 mt-2">Set up a new project and assign team members</p>
+            </div>
+            <a href="{{ route('projects.index') }}" 
+               class="inline-flex items-center px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-all duration-200 shadow-sm">
+                <i class="fas fa-arrow-left mr-2"></i>
+                Back to Projects
+            </a>
+        </div>
+    </div>
+
+    <!-- Modern Form Card -->
+    <div class="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
+        <!-- Card Header with Gradient -->
+        <div class="px-8 pe="text" 
                        id="name" 
                        name="name" 
                        value="{{ old('name') }}"

@@ -347,7 +347,7 @@
                 @endcan
 
                 <a href="{{ route('tasks.create') }}"
-                    class="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-all">
+                    class="px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors duration-200">
                     <i class="fas fa-plus mr-1"></i> New Task
                 </a>
             </div>

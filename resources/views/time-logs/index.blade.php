@@ -36,7 +36,7 @@
                     <form action="{{ route('time-logs.stop', $runningTimeLog) }}" method="POST" class="mt-2">
                         @csrf
                         <button type="submit" 
-                                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-200">
                             <i class="fas fa-stop mr-2"></i>
                             Stop Timer
                         </button>
@@ -93,7 +93,7 @@
                             <form action="{{ route('time-logs.start', $task) }}" method="POST" class="start-timer-form">
                                 @csrf
                                 <button type="submit" 
-                                        class="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700"
+                                        class="px-3 py-1 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors duration-200"
                                         {{ $runningTimeLog ? 'disabled' : '' }}>
                                     <i class="fas fa-play mr-1"></i>
                                     Start

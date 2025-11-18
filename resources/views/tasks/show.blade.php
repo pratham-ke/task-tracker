@@ -20,9 +20,9 @@
         </div>
         @can('update', $task)
             <a href="{{ route('tasks.edit', $task) }}" 
-               class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-black rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5">
+               class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium">
                 <i class="fas fa-edit mr-2"></i>
-                <span class="font-medium">Edit Task</span>
+                <span>Edit Task</span>
             </a>
         @endcan
     </div>
@@ -133,7 +133,7 @@
                             </div>
                             <div class="flex justify-end">
                                 <button type="submit" 
-                                        class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 text-black rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 font-medium">
+                                        class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium">
                                     <i class="fas fa-comment mr-2"></i>
                                     Add Comment
                                 </button>
@@ -284,7 +284,7 @@
                                 </div>
                                 <div class="flex items-end">
                                     <button type="submit" 
-                                            class="w-full px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 shadow-md hover:shadow-lg font-medium">
+                                            class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium">
                                         <i class="fas fa-plus mr-2"></i>
                                         Add Entry
                                     </button>

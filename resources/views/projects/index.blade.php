@@ -11,7 +11,7 @@
             <p class="text-gray-600">Manage and track your projects</p>
         </div>
         @can('create', App\Models\Project::class)
-            <a href="{{ route('projects.create') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            <a href="{{ route('projects.create') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200">
                 <i class="fas fa-plus mr-2"></i>
                 New Project
             </a>
@@ -35,7 +35,7 @@
                     <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                 </select>
             </div>
-            <button type="submit" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200">
                 <i class="fas fa-search mr-2"></i>
                 Filter
             </button>
@@ -160,7 +160,7 @@
                 </a>
             @else
                 @can('create', App\Models\Project::class)
-                    <a href="{{ route('projects.create') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    <a href="{{ route('projects.create') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200">
                         <i class="fas fa-plus mr-2"></i>
                         Create Project
                     </a>
