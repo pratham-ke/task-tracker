@@ -1,25 +1,34 @@
 @extends('layouts.app')
 
-@section('page-title', 'Time Logs Report')
+@section('page-title', 'Time Tracker')
 
 @section('content')
 <div class="space-y-6">
-    <!-- Header -->
+    <!-- Redirect Notice -->
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
+        <i class="fas fa-info-circle text-blue-600 text-3xl mb-3"></i>
+        <h2 class="text-xl font-semibold text-blue-900 mb-2">Time Tracker Has Been Upgraded!</h2>
+        <p class="text-blue-700 mb-4">
+            The Time Logs Report has been integrated into the new modern Time Tracker interface.
+        </p>
+        <a href="{{ route('time-logs.index') }}" 
+           class="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+            <i class="fas fa-arrow-right mr-2"></i>
+            Go to Time Tracker
+        </a>
+    </div>
+
+    <!-- Legacy Header for Reference -->
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Time Logs Report</h1>
-            <p class="text-gray-600">Detailed time tracking analytics and reports</p>
+            <h1 class="text-2xl font-bold text-gray-900">Time Logs Report (Legacy)</h1>
+            <p class="text-gray-600">This page has been replaced with the new Time Tracker</p>
         </div>
         <div class="flex items-center space-x-3">
             <a href="{{ route('time-logs.index') }}" 
                class="inline-flex items-center px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
                 <i class="fas fa-clock mr-2"></i>
                 Time Tracker
-            </a>
-            <a href="{{ route('reports.export', ['type' => 'time_logs', 'format' => 'pdf']) }}" 
-               class="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
-                <i class="fas fa-file-pdf mr-2"></i>
-                Export PDF
             </a>
         </div>
     </div>

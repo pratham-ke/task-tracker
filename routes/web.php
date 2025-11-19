@@ -10,6 +10,8 @@ use App\Http\Controllers\TimeLogController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\HolidayController;
+use App\Http\Controllers\UserTimePerformanceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -44,7 +46,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/time-tracker', [TimeLogController::class, 'index'])->name('time-logs.index');
     Route::post('/time-logs/start/{task}', [TimeLogController::class, 'start'])->name('time-logs.start');
     Route::post('/time-logs/stop/{timeLog}', [TimeLogController::class, 'stop'])->name('time-logs.stop');
+    Route::put('/time-logs/{timeLog}', [TimeLogController::class, 'update'])->name('time-logs.update');
+    Route::delete('/time-logs/{timeLog}', [TimeLogController::class, 'destroy'])->name('time-logs.destroy');
     Route::get('/time-logs/report', [TimeLogController::class, 'report'])->name('time-logs.report');
+
+    // Holidays Management
+    Route::get('/holidays', [HolidayController::class, 'index'])->name('holidays.index');
+    Route::post('/holidays', [HolidayController::class, 'store'])->name('holidays.store');
+    Route::get('/holidays/{holiday}', [HolidayController::class, 'show'])->name('holidays.show');
+    Route::put('/holidays/{holiday}', [HolidayController::class, 'update'])->name('holidays.update');
+    Route::delete('/holidays/{holiday}', [HolidayController::class, 'destroy'])->name('holidays.destroy');
+
+    // User Time Performance
+    Route::get('/user-performance', [UserTimePerformanceController::class, 'index'])->name('user-performance.index');
+    Route::get('/user-performance/export', [UserTimePerformanceController::class, 'export'])->name('user-performance.export');
 
     // Team Management
     Route::get('/team', [TeamController::class, 'index'])->name('team.index');

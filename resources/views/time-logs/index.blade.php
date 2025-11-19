@@ -8,217 +8,227 @@
     <div class="flex items-center justify-between">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Time Tracker</h1>
-            <p class="text-gray-600">Track time spent on tasks</p>
+            <p class="text-gray-600 mt-1">Track and manage your time entries</p>
         </div>
-        <a href="{{ route('time-logs.report') }}" 
-           class="inline-flex items-center px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
-            <i class="fas fa-chart-bar mr-2"></i>
-            View Reports
-        </a>
+        <div class="flex items-center space-x-3">
+            @can('view user performance')
+            <a href="{{ route('user-performance.index') }}" 
+               class="inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                <i class="fas fa-chart-bar mr-2"></i>
+                User Performance
+            </a>
+            @endcan
+            @can('manage holidays')
+            <a href="{{ route('holidays.index') }}" 
+               class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                <i class="fas fa-calendar-alt mr-2"></i>
+                Holidays
+            </a>
+            @endcan
+        </div>
     </div>
 
-    <!-- Current Timer -->
-    @if($runningTimeLog)
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-4">
-                    <div class="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
-                    <div>
-                        <h3 class="font-semibold text-blue-900">Currently Tracking</h3>
-                        <p class="text-blue-700">{{ $runningTimeLog->task->title }}</p>
-                        <p class="text-sm text-blue-600">{{ $runningTimeLog->task->project->name }}</p>
-                    </div>
-                </div>
-                <div class="text-right">
-                    <div class="text-2xl font-bold text-blue-900" id="currentTimer">
-                        {{ $runningTimeLog->start_time->diffForHumans(null, true) }}
-                    </div>
-                    <form action="{{ route('time-logs.stop', $runningTimeLog) }}" method="POST" class="mt-2">
-                        @csrf
-                        <button type="submit" 
-                                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-200">
-                            <i class="fas fa-stop mr-2"></i>
-                            Stop Timer
-                        </button>
-                    </form>
+    <!-- Monthly Target Progress -->
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-semibold text-gray-900">
+                {{ now()->format('M-Y') }} Target to Achieve
+            </h3>
+            <span class="text-sm font-medium text-gray-600">
+                {{ number_format($achievedHours, 2) }} / {{ $monthlyTargetHours }} hours
+            </span>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-3">
+            <div class="bg-gradient-to-r from-green-500 to-green-600 h-3 rounded-full transition-all duration-500" 
+                 style="width: {{ min(($achievedHours / max($monthlyTargetHours, 1)) * 100, 100) }}%"></div>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-sm">
+            <span class="text-gray-600">
+                {{ $monthlyTargetHours - $achievedHours > 0 ? number_format($monthlyTargetHours - $achievedHours, 2) . ' hours remaining' : 'Target achieved!' }}
+            </span>
+            <span class="font-medium {{ $achievedHours >= $monthlyTargetHours ? 'text-green-600' : 'text-orange-600' }}">
+                {{ number_format(min(($achievedHours / max($monthlyTargetHours, 1)) * 100, 100), 1) }}%
+            </span>
+        </div>
+    </div>
+
+    <!-- TimeCard Suggestion Box -->
+    <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+        <div class="flex items-start">
+            <div class="flex-shrink-0">
+                <i class="fas fa-lightbulb text-green-600 text-xl"></i>
+            </div>
+            <div class="ml-3 flex-1">
+                <h3 class="text-sm font-medium text-green-800">TimeCard Suggestion</h3>
+                <div class="mt-2 text-sm text-green-700">
+                    <p>Kernel Tracker thinks that you may like to add timecards for the following tasks:</p>
+                    <ul class="list-disc list-inside mt-2 space-y-1">
+                        <li>Remember to log time for tasks you worked on today</li>
+                        <li>Review your weekly timecard entries for accuracy</li>
+                        <li>Ensure all project hours are properly documented</li>
+                    </ul>
                 </div>
             </div>
+            <button type="button" class="flex-shrink-0 ml-3 text-green-600 hover:text-green-800">
+                <i class="fas fa-times"></i>
+            </button>
         </div>
-    @endif
+    </div>
 
-    <!-- Start New Timer -->
+    <!-- Filters -->
     <div class="bg-white rounded-lg shadow-sm p-6">
-        <h2 class="text-lg font-semibold text-gray-900 mb-4">Start Time Tracking</h2>
-        
-        <!-- Project Filter -->
-        <div class="mb-4">
-            <select id="projectFilter" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <option value="">All Projects</option>
-                @foreach($projects as $project)
-                    <option value="{{ $project->id }}">{{ $project->name }}</option>
-                @endforeach
-            </select>
-        </div>
+        <form method="GET" action="{{ route('time-logs.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                <input type="date" name="start_date" value="{{ $startDate }}" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                <input type="date" name="end_date" value="{{ $endDate }}" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Select Project</label>
+                <select name="project_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">All Projects</option>
+                    @foreach($projects as $project)
+                        <option value="{{ $project->id }}" {{ $projectId == $project->id ? 'selected' : '' }}>
+                            {{ $project->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="flex items-end space-x-2">
+                <button type="submit" 
+                        class="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                    <i class="fas fa-search mr-2"></i>
+                    View
+                </button>
+                <a href="{{ route('time-logs.index') }}" 
+                   class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
 
-        <!-- Available Tasks -->
-        @if($tasks->count() > 0)
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                @foreach($tasks as $task)
-                    <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 task-card" 
-                         data-project-id="{{ $task->project_id }}">
-                        <div class="flex items-center justify-between mb-2">
-                            <div class="flex items-center space-x-2">
-                                <div class="w-2 h-2 rounded-full" style="background-color: {{ $task->project->color }}"></div>
-                                <span class="text-sm text-gray-600">{{ $task->project->name }}</span>
-                            </div>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ $task->priority_color }}">
-                                {{ ucfirst($task->priority) }}
-                            </span>
-                        </div>
-                        <h4 class="font-medium text-gray-900 mb-2">{{ $task->title }}</h4>
-                        @if($task->description)
-                            <p class="text-sm text-gray-600 mb-3">{{ Str::limit($task->description, 80) }}</p>
-                        @endif
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center space-x-2 text-sm text-gray-500">
-                                @if($task->assignee)
-                                    <img src="{{ $task->assignee->avatar_url }}" 
-                                         alt="{{ $task->assignee->name }}" 
-                                         class="w-5 h-5 rounded-full">
-                                    <span>{{ $task->assignee->name }}</span>
-                                @else
-                                    <span>Unassigned</span>
-                                @endif
-                            </div>
-                            <form action="{{ route('time-logs.start', $task) }}" method="POST" class="start-timer-form">
-                                @csrf
-                                <button type="submit" 
-                                        class="px-3 py-1 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors duration-200"
-                                        {{ $runningTimeLog ? 'disabled' : '' }}>
-                                    <i class="fas fa-play mr-1"></i>
-                                    Start
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                @endforeach
+    <!-- Time Logs Table -->
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-900">Time Entries</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                    Showing {{ $timeLogs->firstItem() ?? 0 }} to {{ $timeLogs->lastItem() ?? 0 }} of {{ $timeLogs->total() }} entries
+                </p>
+            </div>
+            <div class="text-right">
+                <p class="text-sm text-gray-600">Total Hours</p>
+                <p class="text-2xl font-bold text-blue-600">{{ $totalHours }}.{{ str_pad($totalMinutesRemainder, 2, '0', STR_PAD_LEFT) }}</p>
+            </div>
+        </div>
+        
+        @if($timeLogs->count() > 0)
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Project
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Client Name
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Task No.
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Task Title
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Task Description
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Task Date
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Hours
+                            </th>
+                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Edit
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @foreach($timeLogs as $timeLog)
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-3 h-3 rounded-full mr-2" style="background-color: {{ $timeLog->task->project->color ?? '#3B82F6' }}"></div>
+                                        <span class="text-sm font-medium text-gray-900">{{ $timeLog->task->project->name }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-900">{{ $timeLog->task->project->creator->name ?? 'N/A' }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm font-mono text-gray-600">#{{ $timeLog->task->id }}</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <a href="{{ route('tasks.show', $timeLog->task) }}" 
+                                       class="text-sm font-medium text-blue-600 hover:text-blue-800">
+                                        {{ Str::limit($timeLog->task->title, 40) }}
+                                    </a>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="text-sm text-gray-600">
+                                        {{ $timeLog->description ? Str::limit($timeLog->description, 50) : '-' }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-900">{{ $timeLog->start_time->format('m/d/Y') }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm font-medium text-gray-900">{{ number_format($timeLog->duration / 60, 2) }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-center">
+                                    <button onclick="editTimeLog({{ $timeLog->id }})" 
+                                            class="text-blue-600 hover:text-blue-800 transition-colors">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="px-6 py-4 border-t border-gray-200">
+                {{ $timeLogs->appends(request()->query())->links() }}
             </div>
         @else
-            <div class="text-center py-8">
-                <i class="fas fa-tasks text-gray-400 text-3xl mb-4"></i>
-                <p class="text-gray-500">No available tasks to track time for.</p>
+            <div class="p-12 text-center">
+                <i class="fas fa-clock text-gray-400 text-5xl mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">No time entries found</h3>
+                <p class="text-gray-600">
+                    @if(request()->hasAny(['start_date', 'end_date', 'project_id']))
+                        No time entries match your current filters. Try adjusting your search criteria.
+                    @else
+                        Start tracking time on your tasks to see entries here.
+                    @endif
+                </p>
             </div>
         @endif
     </div>
-
-    <!-- Recent Time Logs -->
-    <div class="bg-white rounded-lg shadow-sm">
-        <div class="p-6 border-b border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900">Recent Time Logs</h2>
-        </div>
-        <div class="p-6">
-            @if($recentTimeLogs->count() > 0)
-                <div class="space-y-4">
-                    @foreach($recentTimeLogs as $timeLog)
-                        <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-                            <div class="flex items-center space-x-4">
-                                <div class="w-2 h-2 rounded-full" style="background-color: {{ $timeLog->task->project->color }}"></div>
-                                <div>
-                                    <h4 class="font-medium text-gray-900">{{ $timeLog->task->title }}</h4>
-                                    <p class="text-sm text-gray-600">{{ $timeLog->task->project->name }}</p>
-                                    <p class="text-xs text-gray-500">{{ $timeLog->start_time->format('M j, Y g:i A') }}</p>
-                                </div>
-                            </div>
-                            <div class="text-right">
-                                <div class="font-semibold text-gray-900">{{ $timeLog->formatted_duration }}</div>
-                                @if($timeLog->description)
-                                    <p class="text-sm text-gray-600">{{ $timeLog->description }}</p>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="text-center py-8">
-                    <i class="fas fa-clock text-gray-400 text-3xl mb-4"></i>
-                    <p class="text-gray-500">No time logs yet. Start tracking time on your tasks!</p>
-                </div>
-            @endif
-        </div>
-    </div>
 </div>
-@endsection
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Project filter functionality
-    const projectFilter = document.getElementById('projectFilter');
-    const taskCards = document.querySelectorAll('.task-card');
-    
-    projectFilter.addEventListener('change', function() {
-        const selectedProjectId = this.value;
-        
-        taskCards.forEach(card => {
-            const cardProjectId = card.dataset.projectId;
-            
-            if (!selectedProjectId || cardProjectId === selectedProjectId) {
-                card.style.display = 'block';
-            } else {
-                card.style.display = 'none';
-            }
-        });
-    });
-    
-    // Timer update for running time log
-    @if($runningTimeLog)
-        const startTime = new Date('{{ $runningTimeLog->start_time->toISOString() }}');
-        const timerElement = document.getElementById('currentTimer');
-        
-        function updateTimer() {
-            const now = new Date();
-            const diff = now - startTime;
-            
-            const hours = Math.floor(diff / (1000 * 60 * 60));
-            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-            
-            timerElement.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        }
-        
-        updateTimer();
-        setInterval(updateTimer, 1000);
-    @endif
-    
-    // Handle timer start forms
-    const startTimerForms = document.querySelectorAll('.start-timer-form');
-    startTimerForms.forEach(form => {
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            
-            fetch(this.action, {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    location.reload();
-                } else {
-                    alert('Error starting timer: ' + (data.message || 'Unknown error'));
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Error starting timer');
-            });
-        });
-    });
-});
+function editTimeLog(id) {
+    // Edit functionality can be implemented with a modal
+    alert('Edit functionality for time log #' + id);
+}
 </script>
 @endpush
+@endsection

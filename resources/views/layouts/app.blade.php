@@ -292,6 +292,20 @@
                         <i class="fas fa-clock w-5 h-5 mr-3 flex-shrink-0"></i>
                         <span class="font-medium">Time Tracker</span>
                     </a>
+
+                    <!-- Holidays -->
+                    <a href="{{ route('holidays.index') }}" class="nav-item flex items-center px-4 py-3 text-white rounded-lg {{ request()->routeIs('holidays.*') ? 'active' : '' }}">
+                        <i class="fas fa-calendar-day w-5 h-5 mr-3 flex-shrink-0"></i>
+                        <span class="font-medium">Holidays</span>
+                    </a>
+
+                    @can('view user performance')
+                    <!-- User Performance -->
+                    <a href="{{ route('user-performance.index') }}" class="nav-item flex items-center px-4 py-3 text-white rounded-lg {{ request()->routeIs('user-performance.*') ? 'active' : '' }}">
+                        <i class="fas fa-user-clock w-5 h-5 mr-3 flex-shrink-0"></i>
+                        <span class="font-medium">User Performance</span>
+                    </a>
+                    @endcan
                     
                     <!-- Team -->
                     <a href="{{ route('team.index') }}" class="nav-item flex items-center px-4 py-3 text-white rounded-lg {{ request()->routeIs('team.*') ? 'active' : '' }}">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Models\Project;
+use App\Models\Holiday;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -107,6 +108,33 @@ class CalendarController extends Controller
             ];
         });
 
-        return response()->json($events->merge($projectEvents));
+        // Add holidays
+        $startDate = $request->get('start');
+        $endDate = $request->get('end');
+        
+        $holidaysQuery = Holiday::query();
+        if ($startDate && $endDate) {
+            $holidaysQuery->whereBetween('date', [$startDate, $endDate]);
+        }
+        
+        $holidays = $holidaysQuery->get();
+        
+        $holidayEvents = $holidays->map(function ($holiday) {
+            return [
+                'id' => 'holiday-' . $holiday->id,
+                'title' => '🎉 ' . $holiday->title,
+                'start' => $holiday->date->format('Y-m-d'),
+                'backgroundColor' => '#10B981',
+                'borderColor' => '#10B981',
+                'textColor' => '#FFFFFF',
+                'display' => 'background',
+                'extendedProps' => [
+                    'type' => 'holiday',
+                    'description' => $holiday->description,
+                ],
+            ];
+        });
+
+        return response()->json($events->merge($projectEvents)->merge($holidayEvents));
     }
 }
