@@ -37,6 +37,10 @@ class RolePermissionSeeder extends Seeder
             'edit users',
             'delete users',
             'manage roles',
+            'manage_team',
+            'manage_permissions',
+            'view_all_profiles',
+            'edit_all_profiles',
             
             // Time tracking permissions
             'view time logs',
@@ -50,7 +54,7 @@ class RolePermissionSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission]);
+            Permission::firstOrCreate(['name' => $permission]);
         }
 
         // Create roles and assign permissions
@@ -70,6 +74,7 @@ class RolePermissionSeeder extends Seeder
             'edit tasks',
             'assign tasks',
             'view users',
+            'view_all_profiles',
             'view time logs',
             'view reports',
             'export reports',

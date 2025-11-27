@@ -39,8 +39,11 @@
             </span>
         </div>
         <div class="w-full bg-gray-200 rounded-full h-3">
+            @php
+                $progressPercentage = min(($achievedHours / max($monthlyTargetHours, 1)) * 100, 100);
+            @endphp
             <div class="bg-gradient-to-r from-green-500 to-green-600 h-3 rounded-full transition-all duration-500" 
-                 style="width: {{ min(($achievedHours / max($monthlyTargetHours, 1)) * 100, 100) }}%"></div>
+                 style="width: {{ number_format($progressPercentage, 2) }}%"></div>
         </div>
         <div class="mt-2 flex items-center justify-between text-sm">
             <span class="text-gray-600">

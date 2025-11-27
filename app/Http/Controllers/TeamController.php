@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateUserRequest;
+use App\Models\PermissionAudit;
 use App\Models\User;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class TeamController extends Controller
 {
@@ -106,5 +109,75 @@ class TeamController extends Controller
         $monthlyHours = floor($monthlyTimeLogs->sum('duration') / 60);
 
         return view('team.show', compact('user', 'stats', 'recentTasks', 'monthlyHours'));
+    }
+
+    /**
+     * Store a new team member.
+     */
+    public function store(UpdateUserRequest $request)
+    {
+        $this->authorize('create', User::class);
+
+        $data = $request->validated();
+        $data['password'] = Hash::make($data['password'] ?? 'password123');
+        $data['is_active'] = $data['is_active'] ?? true;
+
+        $user = User::create($data);
+
+        if ($request->filled('role')) {
+            $user->assignRole($request->role);
+            PermissionAudit::log($user->id, 'role_assigned', $request->role, "Role '{$request->role}' assigned to user");
+        }
+
+        PermissionAudit::log($user->id, 'user_created', null, 'User account created via Team page');
+
+        return back()->with('success', 'Team member added successfully.');
+    }
+
+    /**
+     * Update a team member.
+     */
+    public function update(UpdateUserRequest $request, User $user)
+    {
+        $this->authorize('update', $user);
+
+        $data = $request->validated();
+
+        // Handle password update
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($data['password']);
+        } else {
+            unset($data['password']);
+        }
+
+        $user->update($data);
+
+        // Handle role change
+        if ($request->filled('role')) {
+            $oldRoles = $user->roles->pluck('name')->toArray();
+            $user->syncRoles([$request->role]);
+            
+            if (!in_array($request->role, $oldRoles)) {
+                PermissionAudit::log($user->id, 'role_assigned', $request->role, "Role changed to '{$request->role}'");
+            }
+        }
+
+        PermissionAudit::log($user->id, 'user_updated', null, 'User profile updated via Team page');
+
+        return back()->with('success', 'Team member updated successfully.');
+    }
+
+    /**
+     * Delete a team member.
+     */
+    public function destroy(User $user)
+    {
+        $this->authorize('delete', $user);
+
+        PermissionAudit::log($user->id, 'user_deleted', null, "User '{$user->name}' deleted via Team page");
+
+        $user->delete();
+
+        return back()->with('success', 'Team member deleted successfully.');
     }
 }

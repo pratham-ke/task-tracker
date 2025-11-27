@@ -398,13 +398,15 @@
 
                     <a href="{{ route('profile.edit') }}"
                         class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-all">
-                        <i class="fas fa-user w-4 h-4 mr-3"></i> Profile Settings
+                        <i class="fas fa-user w-4 h-4 mr-3"></i> My Profile
                     </a>
 
-                    <a href="{{ route('dashboard') }}"
-                        class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-all">
-                        <i class="fas fa-tachometer-alt w-4 h-4 mr-3"></i> Dashboard
-                    </a>
+                    @can('manageTeam', App\Models\User::class)
+                        <a href="{{ route('admin.settings') }}"
+                            class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-all">
+                            <i class="fas fa-cog w-4 h-4 mr-3"></i> Settings
+                        </a>
+                    @endcan
 
                     <div class="border-t my-1"></div>
 
@@ -531,6 +533,13 @@
                 }
             }, 5000);
         }
+
+        // Show success message if exists
+        @if(session('success'))
+            document.addEventListener('DOMContentLoaded', function() {
+                showToast('{{ session('success') }}', 'success');
+            });
+        @endif
     </script>
     
     @stack('scripts')

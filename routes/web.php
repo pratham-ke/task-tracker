@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProjectController;
@@ -64,6 +65,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Team Management
     Route::get('/team', [TeamController::class, 'index'])->name('team.index');
     Route::get('/team/{user}', [TeamController::class, 'show'])->name('team.show');
+    Route::middleware('can:manageTeam,App\Models\User')->group(function () {
+        Route::post('/team', [TeamController::class, 'store'])->name('team.store');
+        Route::put('/team/{user}', [TeamController::class, 'update'])->name('team.update');
+        Route::delete('/team/{user}', [TeamController::class, 'destroy'])->name('team.destroy');
+    });
 
     // Calendar
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
@@ -77,8 +83,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile/{user}', [ProfileController::class, 'show'])->name('profile.show');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+    Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Admin Settings
+    Route::middleware('can:manageTeam,App\Models\User')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+        Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
+        Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+        Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
+        
+        Route::middleware('can:managePermissions,App\Models\User')->group(function () {
+            Route::get('/permissions', [AdminController::class, 'permissions'])->name('permissions');
+            Route::post('/permissions/assign', [AdminController::class, 'assignPermission'])->name('permissions.assign');
+            Route::post('/permissions/revoke', [AdminController::class, 'revokePermission'])->name('permissions.revoke');
+            Route::get('/audit-log', [AdminController::class, 'auditLog'])->name('audit');
+        });
+    });
 });
 
 require __DIR__.'/auth.php';

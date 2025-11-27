@@ -10,6 +10,13 @@
             <h1 class="text-2xl font-bold text-gray-900">Team Members</h1>
             <p class="text-gray-600">Manage your team and view member performance</p>
         </div>
+        @can('manageTeam', App\Models\User::class)
+            <a href="{{ route('admin.settings') }}" 
+               class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                <i class="fas fa-plus mr-2"></i>
+                Add Team Member
+            </a>
+        @endcan
     </div>
 
     <!-- Filters -->
@@ -119,10 +126,23 @@
                                 <i class="fas fa-clock"></i>
                                 <span>Active {{ $member->created_at->diffForHumans() }}</span>
                             </div>
-                            <a href="{{ route('team.show', $member) }}" 
-                               class="text-blue-600 hover:text-blue-700 text-sm font-medium">
-                                View Profile
-                            </a>
+                            <div class="flex items-center space-x-2">
+                                <a href="{{ route('profile.show', $member) }}" 
+                                   class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                                    View Profile
+                                </a>
+                                @can('manageTeam', App\Models\User::class)
+                                    @if($member->id !== auth()->id())
+                                        <form action="{{ route('team.destroy', $member) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to remove this team member?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-red-600 hover:text-red-700 text-sm font-medium">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                @endcan
+                            </div>
                         </div>
                     </div>
                 </div>
