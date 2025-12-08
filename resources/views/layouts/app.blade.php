@@ -426,24 +426,75 @@
 
         <!-- Main Content -->
         <main class="app-main">
-            <!-- Flash Messages -->
+            <!-- Fixed Toast Notifications -->
             @if(session('success'))
-                <div class="mb-6 bg-green-50 border-l-4 border-green-400 p-4 rounded-r-lg shadow-sm" role="alert">
-                    <div class="flex items-center">
-                        <i class="fas fa-check-circle text-green-400 mr-3"></i>
-                        <span class="text-green-700 font-medium">{{ session('success') }}</span>
+                <div x-data="{ show: true }" 
+                     x-show="show" 
+                     x-init="setTimeout(() => show = false, 3000)"
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 transform -translate-y-full"
+                     x-transition:enter-end="opacity-100 transform translate-y-0"
+                     x-transition:leave="transition ease-in duration-300"
+                     x-transition:leave-start="opacity-100 transform translate-y-0"
+                     x-transition:leave-end="opacity-0 transform -translate-y-full"
+                     class="absolute top-0 left-1/2 transform -translate-x-1/2 z-50 max-w-md w-full mx-4 bg-green-500 rounded-lg shadow-xl overflow-hidden" 
+                     style="margin-top: 0.5rem;"
+                     role="alert">
+                    <div class="flex items-center p-4">
+                        <div class="flex-shrink-0 w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-check text-white text-lg"></i>
+                        </div>
+                        <div class="ml-3 flex-1">
+                            <p class="text-sm font-semibold text-white">Success!</p>
+                            <p class="text-sm text-white text-opacity-95">{{ session('success') }}</p>
+                        </div>
+                        <button @click="show = false" class="ml-3 flex-shrink-0 text-white hover:text-opacity-80">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="h-1 bg-green-600">
+                        <div class="h-full bg-green-300" style="animation: progress 3s linear forwards;"></div>
                     </div>
                 </div>
             @endif
 
             @if(session('error'))
-                <div class="mb-6 bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg shadow-sm" role="alert">
-                    <div class="flex items-center">
-                        <i class="fas fa-exclamation-circle text-red-400 mr-3"></i>
-                        <span class="text-red-700 font-medium">{{ session('error') }}</span>
+                <div x-data="{ show: true }" 
+                     x-show="show" 
+                     x-init="setTimeout(() => show = false, 5000)"
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 transform -translate-y-full"
+                     x-transition:enter-end="opacity-100 transform translate-y-0"
+                     x-transition:leave="transition ease-in duration-300"
+                     x-transition:leave-start="opacity-100 transform translate-y-0"
+                     x-transition:leave-end="opacity-0 transform -translate-y-full"
+                     class="absolute top-0 left-1/2 transform -translate-x-1/2 z-50 max-w-md w-full mx-4 bg-red-500 rounded-lg shadow-xl overflow-hidden" 
+                     style="margin-top: 0.5rem;"
+                     role="alert">
+                    <div class="flex items-center p-4">
+                        <div class="flex-shrink-0 w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-exclamation-triangle text-white text-lg"></i>
+                        </div>
+                        <div class="ml-3 flex-1">
+                            <p class="text-sm font-semibold text-white">Error!</p>
+                            <p class="text-sm text-white text-opacity-95">{{ session('error') }}</p>
+                        </div>
+                        <button @click="show = false" class="ml-3 flex-shrink-0 text-white hover:text-opacity-80">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="h-1 bg-red-600">
+                        <div class="h-full bg-red-300" style="animation: progress 5s linear forwards;"></div>
                     </div>
                 </div>
             @endif
+
+            <style>
+                @keyframes progress {
+                    from { width: 100%; }
+                    to { width: 0%; }
+                }
+            </style>
 
             @yield('content')
         </main>

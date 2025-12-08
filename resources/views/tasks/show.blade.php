@@ -13,18 +13,17 @@
             </a>
             <div>
                 <h1 class="text-2xl font-bold text-gray-900">{{ $task->title }}</h1>
-                <p class="text-sm text-gray-500 mt-1">
-                    Created by: <span class="font-medium">{{ $task->creator->name }}</span> on {{ $task->created_at->format('M j, Y g:i A') }}
-                </p>
             </div>
         </div>
-        @can('update', $task)
-            <a href="{{ route('tasks.edit', $task) }}" 
-               class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium">
-                <i class="fas fa-edit mr-2"></i>
-                <span>Edit Task</span>
-            </a>
-        @endcan
+        
+        <!-- Created Info - Right Side -->
+        <div class="text-right">
+            <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Created By</p>
+            <p class="text-sm font-medium text-gray-900">{{ $task->creator->name }}</p>
+            <p class="text-xs text-gray-500 mt-1">
+                <i class="fas fa-clock mr-1"></i>{{ $task->created_at->format('M j, Y g:i A') }}
+            </p>
+        </div>
     </div>
 
     <!-- Main Layout: Left Content + Right Sidebar -->
@@ -42,7 +41,9 @@
                 </div>
                 <div class="p-6">
                     @if($task->description)
-                        <div class="text-gray-700 whitespace-pre-wrap leading-relaxed text-sm">{{ $task->description }}</div>
+                        <div class="prose prose-sm max-w-none text-gray-700">
+                            {!! $task->description !!}
+                        </div>
                     @else
                         <p class="text-gray-400 italic text-sm">No description provided.</p>
                     @endif
@@ -56,11 +57,24 @@
             </div>
 
             <!-- Activities Section with Tabs -->
-            <div class="bg-white rounded-lg shadow-sm" x-data="{ activeTab: 'comments' }">
+            <div class="bg-white rounded-lg shadow-sm" 
+                 x-data="{ 
+                     activeTab: window.location.hash ? window.location.hash.substring(1) : 'comments',
+                     switchTab(tab) {
+                         this.activeTab = tab;
+                         window.location.hash = tab;
+                     }
+                 }"
+                 x-init="
+                     // Listen for hash changes
+                     window.addEventListener('hashchange', () => {
+                         activeTab = window.location.hash ? window.location.hash.substring(1) : 'comments';
+                     });
+                 ">
                 <div class="border-b border-gray-200">
                     <nav class="flex -mb-px">
                         <!-- Comments Tab -->
-                        <button @click="activeTab = 'comments'" 
+                        <button @click="switchTab('comments')" 
                                 :class="activeTab === 'comments' ? 'border-indigo-600 text-indigo-600 bg-indigo-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 hover:bg-gray-50'"
                                 class="px-6 py-3 border-b-2 font-medium text-sm transition-all duration-200">
                             <i class="fas fa-comments mr-2"></i>
@@ -68,7 +82,7 @@
                         </button>
 
                         <!-- Documents Tab -->
-                        <button @click="activeTab = 'documents'" 
+                        <button @click="switchTab('documents')" 
                                 :class="activeTab === 'documents' ? 'border-indigo-600 text-indigo-600 bg-indigo-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 hover:bg-gray-50'"
                                 class="px-6 py-3 border-b-2 font-medium text-sm transition-all duration-200">
                             <i class="fas fa-file mr-2"></i>
@@ -76,7 +90,7 @@
                         </button>
                         
                         <!-- Activities Tab -->
-                        <button @click="activeTab = 'activities'" 
+                        <button @click="switchTab('activities')" 
                                 :class="activeTab === 'activities' ? 'border-indigo-600 text-indigo-600 bg-indigo-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 hover:bg-gray-50'"
                                 class="px-6 py-3 border-b-2 font-medium text-sm transition-all duration-200">
                             <i class="fas fa-history mr-2"></i>
@@ -84,7 +98,7 @@
                         </button>
                         
                         <!-- Time Card Tab -->
-                        <button @click="activeTab = 'timecard'" 
+                        <button @click="switchTab('timecard')" 
                                 :class="activeTab === 'timecard' ? 'border-indigo-600 text-indigo-600 bg-indigo-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 hover:bg-gray-50'"
                                 class="px-6 py-3 border-b-2 font-medium text-sm transition-all duration-200">
                             <i class="fas fa-clock mr-2"></i>
@@ -96,6 +110,7 @@
                 <!-- Tab Content -->
                 <div class="p-6">
                     
+
                     <!-- Comments Tab Content -->
                     <div x-show="activeTab === 'comments'" x-cloak>
                         <!-- Add Comment Form with Rich Text Editor -->
@@ -202,16 +217,49 @@
                     <div x-show="activeTab === 'documents'" x-cloak>
                         <!-- Upload Form -->
                         @can('view', $task)
-                        <form method="POST" action="{{ route('tasks.attachments.store', $task) }}" enctype="multipart/form-data" class="mb-6">
+                        <form method="POST" 
+                              action="{{ route('tasks.attachments.store', $task) }}" 
+                              enctype="multipart/form-data" 
+                              class="mb-6"
+                              x-data="{ uploading: false, fileName: '' }"
+                              @submit="uploading = true">
                             @csrf
-                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition">
-                                <input type="file" name="file" id="file-upload" class="hidden" onchange="this.form.submit()" required>
-                                <label for="file-upload" class="cursor-pointer">
-                                    <i class="fas fa-cloud-upload-alt text-gray-400 text-3xl mb-2"></i>
-                                    <p class="text-sm text-gray-600">Click to upload or drag and drop</p>
-                                    <p class="text-xs text-gray-500 mt-1">Maximum file size: 200MB</p>
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition"
+                                 :class="{ 'border-blue-500 bg-blue-50': uploading }">
+                                <input type="file" 
+                                       name="file" 
+                                       id="file-upload" 
+                                       class="hidden" 
+                                       @change="fileName = $event.target.files[0]?.name; if(fileName) $el.form.submit()"
+                                       accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.gif,.webp,.svg,.zip,.rar,.7z,.json,.xml"
+                                       required>
+                                <label for="file-upload" class="cursor-pointer block">
+                                    <template x-if="!uploading">
+                                        <div>
+                                            <i class="fas fa-cloud-upload-alt text-gray-400 text-3xl mb-2"></i>
+                                            <p class="text-sm text-gray-600 font-medium">Click to upload or drag and drop</p>
+                                            <p class="text-xs text-gray-500 mt-1">Maximum file size: 200MB</p>
+                                            <p class="text-xs text-gray-400 mt-1">Supported: PDF, DOC, XLS, PPT, Images, Archives</p>
+                                        </div>
+                                    </template>
+                                    <template x-if="uploading">
+                                        <div>
+                                            <i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i>
+                                            <p class="text-sm text-blue-600 font-medium">Uploading...</p>
+                                            <p class="text-xs text-blue-500 mt-1" x-text="fileName"></p>
+                                        </div>
+                                    </template>
                                 </label>
                             </div>
+                            
+                            @error('file')
+                                <div class="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                                    <p class="text-sm text-red-600">
+                                        <i class="fas fa-exclamation-circle mr-1"></i>
+                                        {{ $message }}
+                                    </p>
+                                </div>
+                            @enderror
                         </form>
                         @endcan
 
@@ -273,14 +321,14 @@
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Hours</label>
-                                    <input type="number" 
+                                    <input type="text" 
                                            name="hours" 
-                                           step="0.25" 
-                                           min="0.1" 
-                                           max="24"
-                                           placeholder="8.00"
+                                           placeholder="1.00"
+                                           pattern="[0-9]+(\.[0-9]{1,2})?"
                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                           oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');"
                                            required>
+                                    <p class="text-xs text-gray-500 mt-1">Format: 1.00 = 1 hour, 0.50 = 30 minutes, 0.25 = 15 minutes</p>
                                 </div>
                                 <div class="flex items-end">
                                     <button type="submit" 
@@ -315,7 +363,27 @@
                                 </thead>
                                 <tbody class="bg-white divide-y divide-gray-200">
                                     @forelse($task->timeLogs->where('is_running', false) as $timeLog)
-                                        <tr class="hover:bg-gray-50">
+                                        <tr x-data="{ 
+                                            editing: false, 
+                                            date: '{{ $timeLog->start_time->format('Y-m-d') }}',
+                                            hours: '{{ number_format($timeLog->duration / 60, 2) }}',
+                                            description: '{{ addslashes($timeLog->description ?? '') }}',
+                                            originalData: {
+                                                date: '{{ $timeLog->start_time->format('Y-m-d') }}',
+                                                hours: '{{ number_format($timeLog->duration / 60, 2) }}',
+                                                description: '{{ addslashes($timeLog->description ?? '') }}'
+                                            },
+                                            cancelEdit() {
+                                                this.date = this.originalData.date;
+                                                this.hours = this.originalData.hours;
+                                                this.description = this.originalData.description;
+                                                this.editing = false;
+                                            }
+                                        }" 
+                                        class="hover:bg-gray-50" 
+                                        :class="{ 'bg-blue-50': editing }">
+                                            
+                                            <!-- Team Member Column -->
                                             <td class="px-4 py-3 whitespace-nowrap">
                                                 <div class="flex items-center">
                                                     <img src="{{ $timeLog->user->avatar_url }}" 
@@ -324,25 +392,116 @@
                                                     <span class="text-sm text-gray-900">{{ $timeLog->user->name }}</span>
                                                 </div>
                                             </td>
+                                            
+                                            <!-- Date Column -->
                                             <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                                                {{ $timeLog->start_time->format('M j, Y') }}
+                                                <div x-show="!editing">
+                                                    {{ $timeLog->start_time->format('M j, Y') }}
+                                                </div>
+                                                <div x-show="editing" x-cloak>
+                                                    <input type="date" 
+                                                           x-model="date"
+                                                           class="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                                </div>
                                             </td>
+                                            
+                                            <!-- Description Column -->
                                             <td class="px-4 py-3 text-sm text-gray-700">
-                                                {{ $timeLog->description ?? 'No description' }}
+                                                <div x-show="!editing">
+                                                    {{ $timeLog->description ?? 'No description' }}
+                                                </div>
+                                                <div x-show="editing" x-cloak>
+                                                    <textarea x-model="description"
+                                                              rows="2"
+                                                              class="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                              placeholder="Description"></textarea>
+                                                </div>
                                             </td>
+                                            
+                                            <!-- Hours Column -->
                                             <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
-                                                {{ number_format($timeLog->duration / 60, 2) }}h
+                                                <div x-show="!editing">
+                                                    {{ number_format($timeLog->duration / 60, 2) }}h
+                                                </div>
+                                                <div x-show="editing" x-cloak>
+                                                    <input type="text" 
+                                                           x-model="hours"
+                                                           pattern="[0-9]+(\.[0-9]{1,2})?"
+                                                           placeholder="1.00"
+                                                           class="w-24 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                           oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');">
+                                                    <p class="text-xs text-gray-500 mt-1">e.g., 1.00, 0.50</p>
+                                                </div>
                                             </td>
+                                            
+                                            <!-- Actions Column -->
                                             <td class="px-4 py-3 whitespace-nowrap text-sm">
                                                 @if($timeLog->user_id === Auth::id())
-                                                    <form method="POST" action="{{ route('tasks.timecards.destroy', [$task, $timeLog]) }}" 
-                                                          onsubmit="return confirm('Are you sure you want to delete this timecard entry?')" class="inline">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="text-red-600 hover:text-red-700" title="Delete">
-                                                            <i class="fas fa-trash"></i>
-                                                        </button>
-                                                    </form>
+                                                    <div class="flex items-center space-x-2">
+                                                        <!-- Edit Mode Actions -->
+                                                        <template x-if="editing">
+                                                            <div class="flex items-center space-x-2">
+                                                                <!-- Save Button -->
+                                                                <form method="POST" 
+                                                                      action="{{ route('tasks.timecards.update', [$task, $timeLog]) }}"
+                                                                      @submit.prevent="
+                                                                        if (!date || !hours || !description) {
+                                                                            alert('Please fill in all fields');
+                                                                            return;
+                                                                        }
+                                                                        if (parseFloat(hours) <= 0 || parseFloat(hours) > 24) {
+                                                                            alert('Hours must be between 0.01 and 24');
+                                                                            return;
+                                                                        }
+                                                                        $el.submit();
+                                                                      ">
+                                                                    @csrf
+                                                                    @method('PUT')
+                                                                    <input type="hidden" name="date" :value="date">
+                                                                    <input type="hidden" name="hours" :value="hours">
+                                                                    <input type="hidden" name="description" :value="description">
+                                                                    <button type="submit" 
+                                                                            class="text-green-600 hover:text-green-700 p-1" 
+                                                                            title="Save">
+                                                                        <i class="fas fa-check"></i>
+                                                                    </button>
+                                                                </form>
+                                                                
+                                                                <!-- Cancel Button -->
+                                                                <button @click="cancelEdit()" 
+                                                                        class="text-gray-600 hover:text-gray-700 p-1" 
+                                                                        title="Cancel">
+                                                                    <i class="fas fa-times"></i>
+                                                                </button>
+                                                            </div>
+                                                        </template>
+                                                        
+                                                        <!-- View Mode Actions -->
+                                                        <template x-if="!editing">
+                                                            <div class="flex items-center space-x-2">
+                                                                <!-- Edit Button -->
+                                                                <button @click="editing = true" 
+                                                                        class="text-blue-600 hover:text-blue-700 p-1" 
+                                                                        title="Edit">
+                                                                    <i class="fas fa-edit"></i>
+                                                                </button>
+                                                                
+                                                                <!-- Delete Button -->
+                                                                <form method="POST" 
+                                                                      action="{{ route('tasks.timecards.destroy', [$task, $timeLog]) }}" 
+                                                                      onsubmit="return confirm('Are you sure you want to delete this timecard entry?')" 
+                                                                      class="inline">
+                                                                    @csrf
+                                                                    @method('DELETE')
+                                                                    <button type="submit" 
+                                                                            class="text-red-600 hover:text-red-700 p-1" 
+                                                                            title="Delete">
+                                                                        <i class="fas fa-trash"></i>
+                                                                    </button>
+                                                                </form>
+                                                            </div>
+                                                        </template>
+                                                    </div>
                                                 @endif
                                             </td>
                                         </tr>
@@ -406,16 +565,21 @@
                     <!-- Assigned To -->
                     <div class="pb-4 border-b border-gray-100">
                         <label class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wide">Assigned To</label>
-                        <div class="flex items-center space-x-2">
-                            @if($task->assignee)
-                                <img src="{{ $task->assignee->avatar_url }}" 
-                                     alt="{{ $task->assignee->name }}" 
-                                     class="w-8 h-8 rounded-full border-2 border-indigo-100">
-                                <span class="text-gray-900 font-medium">{{ $task->assignee->name }}</span>
-                            @else
-                                <span class="text-gray-400 italic">Unassigned</span>
-                            @endif
-                        </div>
+                        @if($task->assignee)
+                            <p class="text-gray-900 font-medium">{{ $task->assignee->name }}</p>
+                        @else
+                            <p class="text-gray-400 italic">Unassigned</p>
+                        @endif
+                    </div>
+
+                    <!-- Reporter -->
+                    <div class="pb-4 border-b border-gray-100">
+                        <label class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wide">Reporter</label>
+                        @if($task->reporter)
+                            <p class="text-gray-900 font-medium">{{ $task->reporter->name }}</p>
+                        @else
+                            <p class="text-gray-400 italic">Not set</p>
+                        @endif
                     </div>
 
                     <!-- Priority and Status in one row -->
@@ -471,18 +635,6 @@
                                 <span class="text-gray-400 italic">Not set</span>
                             @endif
                         </div>
-                    </div>
-
-                    <!-- Created By -->
-                    <div class="pb-4 border-b border-gray-100">
-                        <label class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wide">Created By</label>
-                        <div class="text-gray-900 font-medium">{{ $task->creator->name }}</div>
-                    </div>
-
-                    <!-- Created At -->
-                    <div class="pb-4 border-b border-gray-100">
-                        <label class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wide">Created At</label>
-                        <div class="text-gray-900 font-medium">{{ $task->created_at->format('M d, Y g:i A') }}</div>
                     </div>
 
                     <!-- Progress Section -->

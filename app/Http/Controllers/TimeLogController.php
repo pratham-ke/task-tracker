@@ -54,14 +54,14 @@ class TimeLogController extends Controller
         $monthlyTargetHours = $workingDays * 8;
 
         // Calculate achieved hours for current month
-        $achievedMinutes = TimeLog::where('user_id', $user->id)
+        $achievedMinutes = TimeLog::where('user_id', $user->id) 
             ->whereBetween('start_time', [$monthStart, $monthEnd])
             ->where('is_running', false)
             ->sum('duration');
-        
+
         $achievedHours = round($achievedMinutes / 60, 2);
 
-        // Calculate total hours in selected range
+        // Calculate total hours in selected ranges
         $totalMinutes = $query->sum('duration');
         $totalHours = floor($totalMinutes / 60);
         $totalMinutesRemainder = $totalMinutes % 60;

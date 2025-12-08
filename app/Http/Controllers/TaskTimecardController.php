@@ -28,13 +28,19 @@ class TaskTimecardController extends Controller
 
         // Validate the timecard data
         $validated = $request->validate([
-            'date' => 'required|date',
-            'hours' => 'required|numeric|min:0.1|max:24',
+            'date' => 'required|date|before_or_equal:today',
+            'hours' => 'required|numeric|min:0.01|max:24',
             'description' => 'required|string|max:1000',
+        ], [
+            'date.before_or_equal' => 'The date cannot be in the future.',
+            'hours.min' => 'Hours must be at least 0.01 (approximately 1 minute).',
+            'hours.max' => 'Hours cannot exceed 24 hours per entry.',
+            'description.required' => 'Please provide a description of the work done.',
         ]);
 
         // Convert hours to minutes for storage
-        $minutes = $validated['hours'] * 60;
+        // Format: 1.00 = 60 minutes, 0.50 = 30 minutes, 0.75 = 45 minutes
+        $minutes = round($validated['hours'] * 60);
 
         // Create timecard entry (using TimeLog model)
         $timeLog = TimeLog::create([
@@ -58,7 +64,9 @@ class TaskTimecardController extends Controller
             ['hours' => $validated['hours'], 'date' => $validated['date']]
         );
 
-        return back()->with('success', 'Timecard entry added successfully.');
+        return redirect()->route('tasks.show', $task)
+            ->with('success', 'Timecard entry added successfully.')
+            ->withFragment('timecard');
     }
 
     /**
@@ -71,16 +79,27 @@ class TaskTimecardController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Ensure the timecard belongs to the task
+        if ($timeLog->task_id !== $task->id) {
+            abort(404, 'Timecard not found for this task.');
+        }
+
         // Validate the timecard data
         $validated = $request->validate([
-            'date' => 'required|date',
-            'hours' => 'required|numeric|min:0.1|max:24',
+            'date' => 'required|date|before_or_equal:today',
+            'hours' => 'required|numeric|min:0.01|max:24',
             'description' => 'required|string|max:1000',
+        ], [
+            'date.before_or_equal' => 'The date cannot be in the future.',
+            'hours.min' => 'Hours must be at least 0.01 (approximately 1 minute).',
+            'hours.max' => 'Hours cannot exceed 24 hours per entry.',
+            'description.required' => 'Please provide a description of the work done.',
         ]);
 
         // Calculate the difference in minutes
+        // Format: 1.00 = 60 minutes, 0.50 = 30 minutes, 0.75 = 45 minutes
         $oldMinutes = $timeLog->duration;
-        $newMinutes = $validated['hours'] * 60;
+        $newMinutes = round($validated['hours'] * 60);
         $difference = $newMinutes - $oldMinutes;
 
         // Update timecard entry
@@ -103,7 +122,9 @@ class TaskTimecardController extends Controller
             Auth::user()->name . ' updated timecard entry to ' . $validated['hours'] . ' hours'
         );
 
-        return back()->with('success', 'Timecard entry updated successfully.');
+        return redirect()->route('tasks.show', $task)
+            ->with('success', 'Timecard entry updated successfully.')
+            ->withFragment('timecard');
     }
 
     /**
@@ -130,6 +151,8 @@ class TaskTimecardController extends Controller
         // Delete the timecard
         $timeLog->delete();
 
-        return back()->with('success', 'Timecard entry deleted successfully.');
+        return redirect()->route('tasks.show', $task)
+            ->with('success', 'Timecard entry deleted successfully.')
+            ->withFragment('timecard');
     }
 }

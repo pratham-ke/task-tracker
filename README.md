@@ -140,11 +140,23 @@ task-tracker/
 ## ✅ Development Commands
 
 ```bash
+# Clear all caches
 php artisan optimize:clear
+
+# Fresh database migration with seeders
 php artisan migrate:fresh --seed
+
+# Run development server
 npm run dev
+
+# Build for production
 npm run build
+
+# Start Laravel server
 php artisan serve
+
+# Dump autoload after adding new classes
+composer dump-autoload
 ```
 
 ---

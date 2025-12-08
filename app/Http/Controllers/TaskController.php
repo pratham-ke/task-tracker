@@ -10,7 +10,6 @@ use App\Traits\LogsTaskActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 
 class TaskController extends Controller
 {
@@ -93,28 +92,42 @@ class TaskController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'type' => 'required|in:task,bug,user_story',
             'description' => 'nullable|string',
-            'priority' => 'required|in:low,medium,major,critical',
-            'status' => 'required|in:backlog,in_progress,review,done',
-            'estimated_time' => 'nullable|integer|min:1',
+            'priority' => 'required|in:blocker,critical,major,minor,trivial',
+            'status' => 'required|in:to_do,in_progress,qa_review,pass,client_review,on_hold,on_staging,ready_for_live,on_live,done,cancelled,discussion,deferred',
+            'estimated_hours' => 'nullable|numeric|min:0.01|max:1000',
             'due_date' => 'nullable|date',
             'project_id' => 'required|exists:projects,id',
             'assigned_to' => 'nullable|exists:users,id',
+            'reporter_id' => 'nullable|exists:users,id',
         ]);
 
         // Check if user can create tasks in this project
         $project = Project::findOrFail($validated['project_id']);
         Gate::authorize('create', [Task::class, $project]);
 
+        // Convert hours to minutes for storage
+        // Format: 1.00 = 60 minutes, 0.50 = 30 minutes, 0.75 = 45 minutes
+        $estimatedMinutes = $validated['estimated_hours'] ? round($validated['estimated_hours'] * 60) : null;
+
+        // Clean up description - remove empty HTML tags
+        $description = $validated['description'] ?? null;
+        if ($description && (trim(strip_tags($description)) === '' || $description === '<p><br></p>')) {
+            $description = null;
+        }
+
         $task = Task::create([
             'title' => $validated['title'],
-            'description' => $validated['description'],
+            'type' => $validated['type'],
+            'description' => $description,
             'priority' => $validated['priority'],
             'status' => $validated['status'],
-            'estimated_time' => $validated['estimated_time'],
+            'estimated_time' => $estimatedMinutes,
             'due_date' => $validated['due_date'],
             'project_id' => $validated['project_id'],
             'assigned_to' => $validated['assigned_to'],
+            'reporter_id' => $validated['reporter_id'] ?? Auth::id(),
             'created_by' => Auth::id(),
         ]);
 
@@ -178,20 +191,46 @@ class TaskController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'type' => 'required|in:task,bug,user_story',
             'description' => 'nullable|string',
-            'priority' => 'required|in:low,medium,major,critical',
-            'status' => 'required|in:backlog,in_progress,review,done',
-            'estimated_time' => 'nullable|integer|min:1',
+            'priority' => 'required|in:blocker,critical,major,minor,trivial',
+            'status' => 'required|in:to_do,in_progress,qa_review,pass,client_review,on_hold,on_staging,ready_for_live,on_live,done,cancelled,discussion,deferred',
+            'estimated_hours' => 'nullable|numeric|min:0.01|max:1000',
             'due_date' => 'nullable|date',
             'project_id' => 'required|exists:projects,id',
             'assigned_to' => 'nullable|exists:users,id',
+            'reporter_id' => 'nullable|exists:users,id',
         ]);
+
+        // Convert hours to minutes for storage
+        // Format: 1.00 = 60 minutes, 0.50 = 30 minutes, 0.75 = 45 minutes
+        $estimatedMinutes = $validated['estimated_hours'] ? round($validated['estimated_hours'] * 60) : null;
+
+        // Clean up description - remove empty HTML tags
+        $description = $validated['description'] ?? null;
+        if ($description && (trim(strip_tags($description)) === '' || $description === '<p><br></p>')) {
+            $description = null;
+        }
 
         // Track changes for activity log
         $changes = [];
         $descriptions = [];
 
-        foreach ($validated as $key => $value) {
+        // Prepare data for update
+        $updateData = [
+            'title' => $validated['title'],
+            'type' => $validated['type'],
+            'description' => $description,
+            'priority' => $validated['priority'],
+            'status' => $validated['status'],
+            'estimated_time' => $estimatedMinutes,
+            'due_date' => $validated['due_date'],
+            'project_id' => $validated['project_id'],
+            'assigned_to' => $validated['assigned_to'],
+            'reporter_id' => $validated['reporter_id'],
+        ];
+
+        foreach ($updateData as $key => $value) {
             if ($task->$key != $value) {
                 $changes[$key] = ['old' => $task->$key, 'new' => $value];
                 
@@ -204,11 +243,15 @@ class TaskController extends Controller
                     $descriptions[] = 'changed assignee from ' . $oldUser . ' to ' . $newUser;
                 } elseif ($key === 'priority') {
                     $descriptions[] = 'changed priority from ' . ucfirst($task->$key) . ' to ' . ucfirst($value);
+                } elseif ($key === 'estimated_time') {
+                    $oldHours = $task->$key ? number_format($task->$key / 60, 2) : '0';
+                    $newHours = $value ? number_format($value / 60, 2) : '0';
+                    $descriptions[] = 'changed estimated time from ' . $oldHours . ' hours to ' . $newHours . ' hours';
                 }
             }
         }
 
-        $task->update($validated);
+        $task->update($updateData);
 
         // Log activity if there were changes
         if (!empty($changes)) {
@@ -261,7 +304,9 @@ class TaskController extends Controller
             Auth::user()->name . ' added a comment'
         );
 
-        return back()->with('success', 'Comment added successfully.');
+        return redirect()->route('tasks.show', $task)
+            ->with('success', 'Comment added successfully.')
+            ->withFragment('comments');
     }
 
     /**
@@ -272,7 +317,7 @@ class TaskController extends Controller
         Gate::authorize('update', $task);
 
         $validated = $request->validate([
-            'status' => 'required|in:backlog,in_progress,review,done',
+            'status' => 'required|in:to_do,in_progress,qa_review,pass,client_review,on_hold,on_staging,ready_for_live,on_live,done,cancelled,discussion,deferred',
         ]);
 
         $oldStatus = $task->status;

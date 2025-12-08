@@ -11,6 +11,7 @@ class Task extends Model
 
     protected $fillable = [
         'title',
+        'type',
         'description',
         'priority',
         'status',
@@ -21,7 +22,7 @@ class Task extends Model
         'project_id',
         'assigned_to',
         'created_by',
-        'order',
+        'reporter_id',
     ];
 
     protected function casts(): array
@@ -53,6 +54,14 @@ class Task extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Get the reporter of the task.
+     */
+    public function reporter()
+    {
+        return $this->belongsTo(User::class, 'reporter_id');
     }
 
     /**
@@ -93,10 +102,11 @@ class Task extends Model
     public function getPriorityColorAttribute()
     {
         return match($this->priority) {
-            'low' => 'bg-green-100 text-green-800',
-            'medium' => 'bg-yellow-100 text-yellow-800',
-            'major' => 'bg-orange-100 text-orange-800',
+            'blocker' => 'bg-red-600 text-white',
             'critical' => 'bg-red-100 text-red-800',
+            'major' => 'bg-orange-100 text-orange-800',
+            'minor' => 'bg-yellow-100 text-yellow-800',
+            'trivial' => 'bg-green-100 text-green-800',
             default => 'bg-gray-100 text-gray-800',
         };
     }
@@ -107,10 +117,19 @@ class Task extends Model
     public function getStatusColorAttribute()
     {
         return match($this->status) {
-            'backlog' => 'bg-gray-100 text-gray-800',
+            'to_do' => 'bg-gray-100 text-gray-800',
             'in_progress' => 'bg-blue-100 text-blue-800',
-            'review' => 'bg-purple-100 text-purple-800',
+            'qa_review' => 'bg-purple-100 text-purple-800',
+            'pass' => 'bg-green-100 text-green-800',
+            'client_review' => 'bg-indigo-100 text-indigo-800',
+            'on_hold' => 'bg-yellow-100 text-yellow-800',
+            'on_staging' => 'bg-cyan-100 text-cyan-800',
+            'ready_for_live' => 'bg-teal-100 text-teal-800',
+            'on_live' => 'bg-emerald-100 text-emerald-800',
             'done' => 'bg-green-100 text-green-800',
+            'cancelled' => 'bg-red-100 text-red-800',
+            'discussion' => 'bg-orange-100 text-orange-800',
+            'deferred' => 'bg-gray-100 text-gray-800',
             default => 'bg-gray-100 text-gray-800',
         };
     }

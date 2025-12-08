@@ -113,6 +113,8 @@
         </form>
     </div>
 
+
+
     <!-- Time Logs Table -->
     <div class="bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="p-6 border-b border-gray-200 flex items-center justify-between">
@@ -161,41 +163,144 @@
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @foreach($timeLogs as $timeLog)
-                            <tr class="hover:bg-gray-50 transition-colors">
+                            <tr x-data="{ 
+                                editing: false, 
+                                date: '{{ $timeLog->start_time->format('Y-m-d') }}',
+                                hours: '{{ number_format($timeLog->duration / 60, 2) }}',
+                                description: '{{ addslashes($timeLog->description ?? '') }}',
+                                originalData: {
+                                    date: '{{ $timeLog->start_time->format('Y-m-d') }}',
+                                    hours: '{{ number_format($timeLog->duration / 60, 2) }}',
+                                    description: '{{ addslashes($timeLog->description ?? '') }}'
+                                },
+                                cancelEdit() {
+                                    this.date = this.originalData.date;
+                                    this.hours = this.originalData.hours;
+                                    this.description = this.originalData.description;
+                                    this.editing = false;
+                                }
+                            }" 
+                            class="hover:bg-gray-50 transition-colors"
+                            :class="{ 'bg-blue-50': editing }">
+                                
+                                <!-- Project Column -->
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center">
                                         <div class="w-3 h-3 rounded-full mr-2" style="background-color: {{ $timeLog->task->project->color ?? '#3B82F6' }}"></div>
                                         <span class="text-sm font-medium text-gray-900">{{ $timeLog->task->project->name }}</span>
                                     </div>
                                 </td>
+                                
+                                <!-- Client Name Column -->
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <span class="text-sm text-gray-900">{{ $timeLog->task->project->creator->name ?? 'N/A' }}</span>
                                 </td>
+                                
+                                <!-- Task No Column -->
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <span class="text-sm font-mono text-gray-600">#{{ $timeLog->task->id }}</span>
                                 </td>
+                                
+                                <!-- Task Title Column -->
                                 <td class="px-6 py-4">
                                     <a href="{{ route('tasks.show', $timeLog->task) }}" 
                                        class="text-sm font-medium text-blue-600 hover:text-blue-800">
                                         {{ Str::limit($timeLog->task->title, 40) }}
                                     </a>
                                 </td>
+                                
+                                <!-- Task Description Column -->
                                 <td class="px-6 py-4">
-                                    <span class="text-sm text-gray-600">
-                                        {{ $timeLog->description ? Str::limit($timeLog->description, 50) : '-' }}
-                                    </span>
+                                    <div x-show="!editing">
+                                        <span class="text-sm text-gray-600">
+                                            {{ $timeLog->description ? Str::limit($timeLog->description, 50) : '-' }}
+                                        </span>
+                                    </div>
+                                    <div x-show="editing" x-cloak>
+                                        <textarea x-model="description"
+                                                  rows="2"
+                                                  class="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                  placeholder="Description"></textarea>
+                                    </div>
                                 </td>
+                                
+                                <!-- Task Date Column -->
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="text-sm text-gray-900">{{ $timeLog->start_time->format('m/d/Y') }}</span>
+                                    <div x-show="!editing">
+                                        <span class="text-sm text-gray-900">{{ $timeLog->start_time->format('m/d/Y') }}</span>
+                                    </div>
+                                    <div x-show="editing" x-cloak>
+                                        <input type="date" 
+                                               x-model="date"
+                                               class="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    </div>
                                 </td>
+                                
+                                <!-- Hours Column -->
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="text-sm font-medium text-gray-900">{{ number_format($timeLog->duration / 60, 2) }}</span>
+                                    <div x-show="!editing">
+                                        <span class="text-sm font-medium text-gray-900">{{ number_format($timeLog->duration / 60, 2) }}</span>
+                                    </div>
+                                    <div x-show="editing" x-cloak>
+                                        <input type="text" 
+                                               x-model="hours"
+                                               pattern="[0-9]+(\.[0-9]{1,2})?"
+                                               placeholder="1.00"
+                                               class="w-24 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                               oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');">
+                                    </div>
                                 </td>
+                                
+                                <!-- Actions Column -->
                                 <td class="px-6 py-4 whitespace-nowrap text-center">
-                                    <button onclick="editTimeLog({{ $timeLog->id }})" 
-                                            class="text-blue-600 hover:text-blue-800 transition-colors">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
+                                    <div class="flex items-center justify-center space-x-2">
+                                        <!-- Edit Mode Actions -->
+                                        <template x-if="editing">
+                                            <div class="flex items-center space-x-2">
+                                                <!-- Save Button -->
+                                                <form method="POST" 
+                                                      action="{{ route('tasks.timecards.update', [$timeLog->task, $timeLog]) }}"
+                                                      @submit.prevent="
+                                                        if (!date || !hours || !description) {
+                                                            alert('Please fill in all fields');
+                                                            return;
+                                                        }
+                                                        if (parseFloat(hours) <= 0 || parseFloat(hours) > 24) {
+                                                            alert('Hours must be between 0.01 and 24');
+                                                            return;
+                                                        }
+                                                        $el.submit();
+                                                      ">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <input type="hidden" name="date" :value="date">
+                                                    <input type="hidden" name="hours" :value="hours">
+                                                    <input type="hidden" name="description" :value="description">
+                                                    <button type="submit" 
+                                                            class="text-green-600 hover:text-green-700 p-1" 
+                                                            title="Save">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                </form>
+                                                
+                                                <!-- Cancel Button -->
+                                                <button @click="cancelEdit()" 
+                                                        class="text-gray-600 hover:text-gray-700 p-1" 
+                                                        title="Cancel">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        
+                                        <!-- View Mode Actions -->
+                                        <template x-if="!editing">
+                                            <button @click="editing = true" 
+                                                    class="text-blue-600 hover:text-blue-800 transition-colors" 
+                                                    title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </template>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -223,12 +328,4 @@
     </div>
 </div>
 
-@push('scripts')
-<script>
-function editTimeLog(id) {
-    // Edit functionality can be implemented with a modal
-    alert('Edit functionality for time log #' + id);
-}
-</script>
-@endpush
 @endsection

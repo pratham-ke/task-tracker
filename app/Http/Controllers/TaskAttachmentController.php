@@ -4,19 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Models\TaskAttachment;
+use App\Services\FileUploadService;
 use App\Traits\LogsTaskActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 class TaskAttachmentController extends Controller
 {
     use LogsTaskActivity;
 
-    public function __construct()
-    {
+    public function __construct(
+        private FileUploadService $fileUploadService
+    ) {
         $this->middleware('auth');
     }
 
@@ -25,57 +26,74 @@ class TaskAttachmentController extends Controller
      */
     public function store(Request $request, Task $task)
     {
-        // Check if user can view the task
         Gate::authorize('view', $task);
 
         // Validate the attachment
-        $validated = $request->validate([
+        $request->validate([
             'file' => 'required|file|max:204800', // 200MB max
         ]);
 
-        $file = $request->file('file');
-        
-        // Generate unique filename
-        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
-        
-        // Store file in storage/app/task-attachments
-        $path = $file->storeAs('task-attachments', $filename);
+        try {
+            $file = $request->file('file');
 
-        // Create attachment record
-        $attachment = TaskAttachment::create([
-            'task_id' => $task->id,
-            'uploaded_by' => Auth::id(),
-            'filename' => $filename,
-            'original_filename' => $file->getClientOriginalName(),
-            'file_path' => $path,
-            'file_type' => $file->getClientMimeType(),
-            'file_size' => $file->getSize(),
-        ]);
+            // Upload file using service
+            $fileData = $this->fileUploadService->upload($file);
 
-        // Log activity
-        $this->logTaskActivity(
-            $task->id,
-            'attachment_added',
-            Auth::user()->name . ' uploaded ' . $file->getClientOriginalName()
-        );
+            // Create attachment record
+            $attachment = TaskAttachment::create([
+                'task_id' => $task->id,
+                'uploaded_by' => Auth::id(),
+                'filename' => $fileData['filename'],
+                'original_filename' => $fileData['original_filename'],
+                'file_path' => $fileData['file_path'],
+                'file_type' => $fileData['file_type'],
+                'file_size' => $fileData['file_size'],
+            ]);
 
-        return back()->with('success', 'File uploaded successfully.');
+            // Log activity
+            $this->logTaskActivity(
+                $task->id,
+                'attachment_added',
+                Auth::user()->name . ' uploaded ' . $fileData['original_filename']
+            );
+
+            return redirect()->route('tasks.show', $task)
+                ->with('success', 'File uploaded successfully.')
+                ->withFragment('documents');
+
+        } catch (\Exception $e) {
+            Log::error('File upload failed', [
+                'task_id' => $task->id,
+                'user_id' => Auth::id(),
+                'error' => $e->getMessage()
+            ]);
+
+            return redirect()->route('tasks.show', $task)
+                ->withErrors(['file' => $e->getMessage()])
+                ->withFragment('documents');
+        }
     }
 
     /**
-     * Download an attachment. hsany  ahshadi jdhi
+     * Download an attachment.
      */
     public function download(TaskAttachment $attachment)
     {
-        // Check if user can view the task
         Gate::authorize('view', $attachment->task);
 
-        // Check if file exists
-        if (!Storage::exists($attachment->file_path)) {
-            abort(404, 'File not found.');
-        }
+        try {
+            return $this->fileUploadService->download(
+                $attachment->file_path,
+                $attachment->original_filename
+            );
+        } catch (\Exception $e) {
+            Log::error('File download failed', [
+                'attachment_id' => $attachment->id,
+                'error' => $e->getMessage()
+            ]);
 
-        return Storage::download($attachment->file_path, $attachment->original_filename);
+            abort(404, 'File not found');
+        }
     }
 
     /**
@@ -88,21 +106,33 @@ class TaskAttachmentController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // Delete file from storage
-        if (Storage::exists($attachment->file_path)) {
-            Storage::delete($attachment->file_path);
+        try {
+            // Delete file from storage
+            $this->fileUploadService->delete($attachment->file_path);
+
+            // Log activity before deletion
+            $this->logTaskActivity(
+                $task->id,
+                'attachment_deleted',
+                Auth::user()->name . ' deleted ' . $attachment->original_filename
+            );
+
+            // Delete attachment record
+            $attachment->delete();
+
+            return redirect()->route('tasks.show', $task)
+                ->with('success', 'Attachment deleted successfully.')
+                ->withFragment('documents');
+
+        } catch (\Exception $e) {
+            Log::error('File deletion failed', [
+                'attachment_id' => $attachment->id,
+                'error' => $e->getMessage()
+            ]);
+
+            return redirect()->route('tasks.show', $task)
+                ->withErrors(['file' => 'Failed to delete file'])
+                ->withFragment('documents');
         }
-
-        // Log activity before deletion
-        $this->logTaskActivity(
-            $task->id,
-            'attachment_deleted',
-            Auth::user()->name . ' deleted ' . $attachment->original_filename
-        );
-
-        // Delete attachment record
-        $attachment->delete();
-
-        return back()->with('success', 'Attachment deleted successfully.');
     }
 }

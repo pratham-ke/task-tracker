@@ -2,237 +2,292 @@
 
 @section('page-title', 'Edit Task')
 
-@section('content')
-<div class="max-w-4xl mx-auto py-6">
-    <!-- Header -->
-    <div class="mb-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-900 flex items-center">
-                    <i class="fas fa-edit text-indigo-600 mr-3"></i>
-                    Edit Task
-                </h1>
-                <p class="text-gray-600 mt-2">Update the task details below</p>
-            </div>
-            <a href="{{ route('tasks.show', $task) }}" 
-               class="inline-flex items-center px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-all duration-200 shadow-sm">
-                <i class="fas fa-arrow-left mr-2"></i>
-                Back to Task
-            </a>
-        </div>
-    </div>
+@push('styles')
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+<style>
+    .ql-editor { min-height: 200px; max-height: 400px; }
+    .ql-toolbar { background: #f8f9fa; border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; }
+    .ql-container { border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem; }
+</style>
+@endpush
 
-    <!-- Form Card -->
-    <div class="bg-white rounded-xl shadow-lg border border-gray-100">
-        <!-- Card Header -->
-        <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 border-b border-gray-200">
-            <h2 class="text-xl font-semibold text-white flex items-center">
-                <i class="fas fa-info-circle mr-2"></i>
-                Task Information
-            </h2>
+@section('content')
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8">
+    <div class="max-w-5xl mx-auto px-4">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 tracking-tight">Edit Task</h1>
+                    <p class="text-gray-600 mt-2">Update task details and assignments</p>
+                </div>
+                <a href="{{ route('tasks.show', $task) }}" 
+                   class="inline-flex items-center px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-all duration-200 shadow-sm">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                    Back to Task
+                </a>
+            </div>
         </div>
 
         <!-- Form -->
-        <form method="POST" action="{{ route('tasks.update', $task) }}" class="p-6">
+        <form method="POST" action="{{ route('tasks.update', $task) }}" class="space-y-6">
             @csrf
             @method('PUT')
 
-            <div class="space-y-6">
-                <!-- Title -->
-                <div>
-                    <label for="title" class="block text-sm font-medium text-gray-700 mb-2">
-                        Task Title <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" 
-                           id="title" 
-                           name="title" 
-                           value="{{ old('title', $task->title) }}"
-                           class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 @error('title') border-red-500 @enderror"
-                           placeholder="Enter a descriptive task title"
-                           required>
-                @error('title')
-                    <p class="mt-2 text-sm text-red-600 flex items-center">
-                        <i class="fas fa-exclamation-circle mr-1"></i>
-                        {{ $message }}
-                    </p>
-                @enderror
-            </div>
-
-            <!-- Description -->
-            <div>
-                <label for="description" class="block text-sm font-semibold text-gray-900 mb-2">
-                    Description
-                </label>
-                <textarea id="description" 
-                          name="description" 
-                          rows="5"
-                          class="w-full px-4 py-3 text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all duration-200 @error('description') border-red-500 bg-red-50 @enderror"
-                          placeholder="Provide detailed information about the task...">{{ old('description', $task->description) }}</textarea>
-                @error('description')
-                    <p class="mt-2 text-sm text-red-600 flex items-center">
-                        <i class="fas fa-exclamation-circle mr-1"></i>
-                        {{ $message }}
-                    </p>
-                @enderror
-            </div>
-
-            <!-- Project and Assignee -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div>
-                    <label for="project_id" class="block text-sm font-semibold text-gray-900 mb-2">
-                        <i class="fas fa-folder text-indigo-600 mr-2"></i>
-                        Project <span class="text-red-500">*</span>
-                    </label>
-                    <select id="project_id" 
-                            name="project_id" 
-                            class="w-full px-4 py-3 text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all duration-200 @error('project_id') border-red-500 bg-red-50 @enderror"
-                            required>
-                        <option value="">Select a project</option>
-                        @foreach($projects as $project)
-                            <option value="{{ $project->id }}" 
-                                    {{ old('project_id', $task->project_id) == $project->id ? 'selected' : '' }}>
-                                {{ $project->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('project_id')
-                        <p class="mt-2 text-sm text-red-600 flex items-center">
-                            <i class="fas fa-exclamation-circle mr-1"></i>
-                            {{ $message }}
-                        </p>
-                    @enderror
+            <!-- Main Information Card -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                    <h2 class="text-lg font-semibold text-gray-900">Task Information</h2>
                 </div>
+                <div class="p-6 space-y-6">
+                    <!-- Project -->
+                    <div>
+                        <label for="project_id" class="block text-sm font-medium text-gray-700 mb-2">
+                            Project <span class="text-red-500">*</span>
+                        </label>
+                        <select id="project_id" name="project_id" class="w-full px-4 py-3 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all @error('project_id') border-red-500 @enderror" required>
+                            <option value="">Select project</option>
+                            @foreach($projects as $project)
+                                <option value="{{ $project->id }}" {{ old('project_id', $task->project_id) == $project->id ? 'selected' : '' }}>
+                                    {{ $project->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('project_id')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div>
-                    <label for="assigned_to" class="block text-sm font-semibold text-gray-900 mb-2">
-                        <i class="fas fa-user text-purple-600 mr-2"></i>
-                        Assign To
-                    </label>
-                    <select id="assigned_to" 
-                            name="assigned_to" 
-                            class="w-full px-4 py-3 text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all duration-200 @error('assigned_to') border-red-500 bg-red-50 @enderror">
-                        <option value="">Unassigned</option>
-                        @foreach($users as $user)
-                            <option value="{{ $user->id }}" 
-                                    {{ old('assigned_to', $task->assigned_to) == $user->id ? 'selected' : '' }}>
-                                {{ $user->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('assigned_to')
-                        <p class="mt-2 text-sm text-red-600 flex items-center">
-                            <i class="fas fa-exclamation-circle mr-1"></i>
-                            {{ $message }}
-                        </p>
-                    @enderror
+                    <!-- Type -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Type <span class="text-red-500">*</span>
+                        </label>
+                        <div class="flex gap-6">
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="type" value="task" {{ old('type', $task->type) === 'task' ? 'checked' : '' }} class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                <span class="ml-2 text-gray-700">Task</span>
+                            </label>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="type" value="bug" {{ old('type', $task->type) === 'bug' ? 'checked' : '' }} class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                <span class="ml-2 text-gray-700">Bug</span>
+                            </label>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="type" value="user_story" {{ old('type', $task->type) === 'user_story' ? 'checked' : '' }} class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                <span class="ml-2 text-gray-700">User Story</span>
+                            </label>
+                        </div>
+                        @error('type')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <!-- Task Title -->
+                    <div>
+                        <label for="title" class="block text-sm font-medium text-gray-700 mb-2">
+                            Task Title <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="title" name="title" value="{{ old('title', $task->title) }}" class="w-full px-4 py-3 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all @error('title') border-red-500 @enderror" placeholder="Enter task title" required>
+                        @error('title')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <!-- Description with Rich Text Editor -->
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                            Description
+                        </label>
+                        <div id="editor" class="bg-white border border-gray-300 rounded-lg"></div>
+                        <textarea id="description" name="description" class="hidden">{{ old('description', $task->description) }}</textarea>
+                        @error('description')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
             </div>
 
-            <!-- Priority and Status -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div>
-                    <label for="priority" class="block text-sm font-semibold text-gray-900 mb-2">
-                        <i class="fas fa-flag text-orange-600 mr-2"></i>
-                        Priority <span class="text-red-500">*</span>
-                    </label>
-                    <select id="priority" 
-                            name="priority" 
-                            class="w-full px-4 py-3 text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all duration-200 @error('priority') border-red-500 bg-red-50 @enderror"
-                            required>
-                        <option value="low" {{ old('priority', $task->priority) === 'low' ? 'selected' : '' }}>🟢 Low</option>
-                        <option value="medium" {{ old('priority', $task->priority) === 'medium' ? 'selected' : '' }}>🟡 Medium</option>
-                        <option value="major" {{ old('priority', $task->priority) === 'major' ? 'selected' : '' }}>🟠 Major</option>
-                        <option value="critical" {{ old('priority', $task->priority) === 'critical' ? 'selected' : '' }}>🔴 Critical</option>
-                    </select>
-                    @error('priority')
-                        <p class="mt-2 text-sm text-red-600 flex items-center">
-                            <i class="fas fa-exclamation-circle mr-1"></i>
-                            {{ $message }}
-                        </p>
-                    @enderror
+            <!-- Assignment & Classification Card -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                    <h2 class="text-lg font-semibold text-gray-900">Assignment & Classification</h2>
                 </div>
+                <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Assignee -->
+                        <div>
+                            <label for="assigned_to" class="block text-sm font-medium text-gray-900 mb-2">
+                                Assignee
+                            </label>
+                            <select id="assigned_to" name="assigned_to" class="w-full px-4 py-3 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all @error('assigned_to') border-red-500 @enderror">
+                                <option value="">Unassigned</option>
+                                @foreach($users as $user)
+                                    <option value="{{ $user->id }}" {{ old('assigned_to', $task->assigned_to) == $user->id ? 'selected' : '' }}>
+                                        {{ $user->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('assigned_to')
+                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-                <div>
-                    <label for="status" class="block text-sm font-semibold text-gray-900 mb-2">
-                        <i class="fas fa-tasks text-blue-600 mr-2"></i>
-                        Status <span class="text-red-500">*</span>
-                    </label>
-                    <select id="status" 
-                            name="status" 
-                            class="w-full px-4 py-3 text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all duration-200 @error('status') border-red-500 bg-red-50 @enderror"
-                            required>
-                        <option value="backlog" {{ old('status', $task->status) === 'backlog' ? 'selected' : '' }}>📋 Backlog</option>
-                        <option value="in_progress" {{ old('status', $task->status) === 'in_progress' ? 'selected' : '' }}>⚡ In Progress</option>
-                        <option value="review" {{ old('status', $task->status) === 'review' ? 'selected' : '' }}>👀 Review</option>
-                        <option value="done" {{ old('status', $task->status) === 'done' ? 'selected' : '' }}>✅ Done</option>
-                    </select>
-                    @error('status')
-                        <p class="mt-2 text-sm text-red-600 flex items-center">
-                            <i class="fas fa-exclamation-circle mr-1"></i>
-                            {{ $message }}
-                        </p>
-                    @enderror
+                        <!-- Reporter -->
+                        <div>
+                            <label for="reporter_id" class="block text-sm font-medium text-gray-900 mb-2">
+                                Reporter
+                            </label>
+                            <select id="reporter_id" name="reporter_id" class="w-full px-4 py-3 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all @error('reporter_id') border-red-500 @enderror">
+                                <option value="">Select Reporter</option>
+                                @foreach($users as $user)
+                                    <option value="{{ $user->id }}" {{ old('reporter_id', $task->reporter_id) == $user->id ? 'selected' : '' }}>
+                                        {{ $user->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('reporter_id')
+                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                            <!-- Priority -->
+                        <div>
+                            <label for="priority" class="block text-sm font-medium text-gray-900 mb-2">
+                                Priority <span class="text-red-500">*</span>
+                            </label>
+                            <select id="priority" name="priority" class="w-full px-4 py-3 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all @error('priority') border-red-500 @enderror" required>
+                                <option value="blocker" {{ old('priority', $task->priority) === 'blocker' ? 'selected' : '' }}>Blocker</option>
+                                <option value="critical" {{ old('priority', $task->priority) === 'critical' ? 'selected' : '' }}>Critical</option>
+                                <option value="major" {{ old('priority', $task->priority) === 'major' ? 'selected' : '' }}>Major</option>
+                                <option value="minor" {{ old('priority', $task->priority) === 'minor' ? 'selected' : '' }}>Minor</option>
+                                <option value="trivial" {{ old('priority', $task->priority) === 'trivial' ? 'selected' : '' }}>Trivial</option>
+                            </select>
+                            @error('priority')
+                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <!-- Status -->
+                        <div>
+                            <label for="status" class="block text-sm font-medium text-gray-900 mb-2">
+                                Status <span class="text-red-500">*</span>
+                            </label>
+                            <select id="status" name="status" class="w-full px-4 py-3 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all @error('status') border-red-500 @enderror" required>
+                                <option value="to_do" {{ old('status', $task->status) === 'to_do' ? 'selected' : '' }}>To Do</option>
+                                <option value="in_progress" {{ old('status', $task->status) === 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                                <option value="qa_review" {{ old('status', $task->status) === 'qa_review' ? 'selected' : '' }}>QA Review</option>
+                                <option value="pass" {{ old('status', $task->status) === 'pass' ? 'selected' : '' }}>Pass</option>
+                                <option value="client_review" {{ old('status', $task->status) === 'client_review' ? 'selected' : '' }}>Client Review</option>
+                                <option value="on_hold" {{ old('status', $task->status) === 'on_hold' ? 'selected' : '' }}>On Hold</option>
+                                <option value="on_staging" {{ old('status', $task->status) === 'on_staging' ? 'selected' : '' }}>On Staging</option>
+                                <option value="ready_for_live" {{ old('status', $task->status) === 'ready_for_live' ? 'selected' : '' }}>Ready For Live</option>
+                                <option value="on_live" {{ old('status', $task->status) === 'on_live' ? 'selected' : '' }}>On Live</option>
+                                <option value="done" {{ old('status', $task->status) === 'done' ? 'selected' : '' }}>Done</option>
+                                <option value="cancelled" {{ old('status', $task->status) === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                                <option value="discussion" {{ old('status', $task->status) === 'discussion' ? 'selected' : '' }}>Discussion</option>
+                                <option value="deferred" {{ old('status', $task->status) === 'deferred' ? 'selected' : '' }}>Deferred</option>
+                            </select>
+                            @error('status')
+                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Estimated Time and Due Date -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div>
-                    <label for="estimated_time" class="block text-sm font-semibold text-gray-900 mb-2">
-                        <i class="fas fa-clock text-green-600 mr-2"></i>
-                        Estimated Time (minutes)
-                    </label>
-                    <input type="number" 
-                           id="estimated_time" 
-                           name="estimated_time" 
-                           value="{{ old('estimated_time', $task->estimated_time) }}"
-                           min="1"
-                           class="w-full px-4 py-3 text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all duration-200 @error('estimated_time') border-red-500 bg-red-50 @enderror"
-                           placeholder="e.g., 120 for 2 hours">
-                    @error('estimated_time')
-                        <p class="mt-2 text-sm text-red-600 flex items-center">
-                            <i class="fas fa-exclamation-circle mr-1"></i>
-                            {{ $message }}
-                        </p>
-                    @enderror
-                    <p class="mt-2 text-xs text-gray-500">Enter time in minutes (60 = 1 hour)</p>
+            <!-- Timeline Card -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                    <h2 class="text-lg font-semibold text-gray-900">Timeline</h2>
                 </div>
+                <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Estimated Time -->
+                        <div>
+                            <label for="estimated_hours" class="block text-sm font-medium text-gray-900 mb-2">
+                                Estimated Time (hours)
+                            </label>
+                            <input type="text" id="estimated_hours" name="estimated_hours" value="{{ old('estimated_hours', $task->estimated_time ? number_format($task->estimated_time / 60, 2) : '') }}" pattern="[0-9]+(\.[0-9]{1,2})?" placeholder="2.00" class="w-full px-4 py-3 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all @error('estimated_hours') border-red-500 @enderror" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');">
+                            <p class="mt-1.5 text-xs text-gray-500">Format: 1.00 = 1 hour, 0.50 = 30 minutes, 0.25 = 15 minutes</p>
+                            @error('estimated_hours')
+                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-                <div>
-                    <label for="due_date" class="block text-sm font-semibold text-gray-900 mb-2">
-                        <i class="fas fa-calendar text-red-600 mr-2"></i>
-                        Due Date
-                    </label>
-                    <input type="date" 
-                           id="due_date" 
-                           name="due_date" 
-                           value="{{ old('due_date', $task->due_date?->format('Y-m-d')) }}"
-                           class="w-full px-4 py-3 text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all duration-200 @error('due_date') border-red-500 bg-red-50 @enderror">
-                    @error('due_date')
-                        <p class="mt-2 text-sm text-red-600 flex items-center">
-                            <i class="fas fa-exclamation-circle mr-1"></i>
-                            {{ $message }}
-                        </p>
-                    @enderror
-                    <p class="mt-2 text-xs text-gray-500">Select a target completion date</p>
+                        <!-- Due Date -->
+                        <div>
+                            <label for="due_date" class="block text-sm font-medium text-gray-900 mb-2">
+                                Due Date
+                            </label>
+                            <input type="date" id="due_date" name="due_date" value="{{ old('due_date', $task->due_date ? $task->due_date->format('Y-m-d') : '') }}" min="{{ now()->format('Y-m-d') }}" class="w-full px-4 py-3 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all @error('due_date') border-red-500 @enderror">
+                            <p class="mt-1.5 text-xs text-gray-500">Target completion date</p>
+                            @error('due_date')
+                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
                 </div>
             </div>
 
-                <!-- Form Actions -->
-                <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-6 border-t-2 border-gray-200">
-                    <a href="{{ route('tasks.show', $task) }}" 
-                       class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 text-gray-700 bg-white border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors duration-200 font-medium">
-                        <i class="fas fa-times mr-2"></i>
-                        Cancel
-                    </a>
-                    <button type="submit" 
-                            class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium shadow-sm">
-                        <i class="fas fa-save mr-2"></i>
-                        Update Task
-                    </button>
-                </div>
+            <!-- Form Actions -->
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <a href="{{ route('tasks.show', $task) }}" class="px-6 py-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-all duration-200">
+                    Cancel
+                </a>
+                <button type="submit" class="px-6 py-3 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-sm hover:shadow-md">
+                    Update Task
+                </button>
             </div>
         </form>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+<script>
+    const quill = new Quill('#editor', {
+        theme: 'snow',
+        modules: {
+            toolbar: [
+                [{ 'header': [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline', 'strike'],
+                [{ 'color': [] }, { 'background': [] }],
+                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                [{ 'align': [] }],
+                ['blockquote', 'code-block'],
+                ['link', 'image'],
+                ['clean']
+            ]
+        },
+        placeholder: 'Enter task description...'
+    });
+
+    const descField = document.getElementById('description');
+    const form = document.querySelector('form');
+    
+    // Load existing content
+    if (descField.value) {
+        quill.root.innerHTML = descField.value;
+    }
+
+    // Update hidden field whenever content changes
+    quill.on('text-change', function() {
+        const content = quill.root.innerHTML;
+        const isEmpty = content === '<p><br></p>' || quill.getText().trim().length === 0;
+        descField.value = isEmpty ? '' : content;
+    });
+
+    // Also update on form submit (backup)
+    form.addEventListener('submit', function(e) {
+        const content = quill.root.innerHTML;
+        const isEmpty = content === '<p><br></p>' || quill.getText().trim().length === 0;
+        descField.value = isEmpty ? '' : content;
+        
+        // Debug log
+        console.log('Form submitting with description:', descField.value);
+    });
+</script>
+@endpush
